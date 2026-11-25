@@ -1,0 +1,585 @@
+/*
+ * Teletekst: every card is a teletext page. Eight colours on black, a page
+ * number in the header, a double-height title, a block-mosaic picture and the
+ * four coloured keys. Turning a card swaps subpage 1/2 for 2/2 (meta "flip":
+ * "swap"). README.md says how the page is built and what it cannot do.
+ */
+@font-face {
+	font-family: 'teletekst-bedstead';
+	src: url('/fonts/bedstead-3261-latin.woff2') format('woff2');
+	font-display: swap;
+}
+
+@keyframes teletekst-paint {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+
+	to {
+		clip-path: inset(0);
+	}
+}
+
+html[data-skin='teletekst'] {
+	--display: 'teletekst-bedstead', ui-monospace, monospace;
+	--mono: 'teletekst-bedstead', ui-monospace, monospace;
+	--sans: 'teletekst-bedstead', ui-monospace, monospace;
+	--rule: 0px;
+	--drop: 0px;
+	--radius: 0;
+	/* A screen does not lean toward the mouse. */
+	--tilt: 0;
+}
+
+/* Bedstead has one weight and no italic: never fake either. */
+html[data-skin='teletekst'] .slot {
+	font-synthesis: none;
+}
+
+html[data-skin='teletekst'] .slot * {
+	font-style: normal;
+}
+
+/* No paper grain on a screen, no record behind the sleeve, no cast shadow. */
+html[data-skin='teletekst'] body::after,
+html[data-skin='teletekst'] .slot .shadow,
+html[data-skin='teletekst'] .slot .disc {
+	display: none;
+}
+
+html[data-skin='teletekst'] .card {
+	--row: calc(125cqw / 22);
+	background: var(--card);
+	text-shadow: 0 0 0.35em color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* Scan lines in place of the print gloss. */
+html[data-skin='teletekst'] .card::after {
+	opacity: 1;
+	z-index: 2;
+	mix-blend-mode: multiply;
+	background: repeating-linear-gradient(
+		to bottom,
+		color-mix(in srgb, var(--card) 30%, transparent) 0 1px,
+		transparent 1px 3px
+	);
+}
+
+/* ---------- Subpage 1/2: the front, laid out on teletext rows ---------- */
+
+html[data-skin='teletekst'] .slot:not(.ticket) .card.front {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-auto-rows: var(--row);
+	align-content: start;
+	gap: 0 1ch;
+	padding: calc(var(--row) * 0.5) 3.2cqw;
+	font: 400 var(--row) / var(--row) var(--mono);
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--ink);
+}
+
+/* The format's own front stays in the page for a screen reader, out of sight. */
+html[data-skin='teletekst']
+	.slot:not(.ticket)
+	.card.front
+	> :not(.sk-plate, .sk-index, .turn, .sk-fx, .label, .mid, .frame, .art, .winw, .photo, .sender),
+html[data-skin='teletekst'] .card.front .label > :not(.pic),
+html[data-skin='teletekst'] .card.front .mid > :not(.screen) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+html[data-skin='teletekst'] .card.front .label,
+html[data-skin='teletekst'] .card.front .mid,
+html[data-skin='teletekst'] .slot:not(.ticket) .sk-plate {
+	display: contents;
+}
+
+html[data-skin='teletekst'] .sk-plate > * {
+	display: none;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+html[data-skin='teletekst'] :is(.sk-no, .sk-family, .sk-badge, .sk-of, .sk-title, .sk-summary),
+html[data-skin='teletekst'] :is(.sk-role, .sk-client, .sk-period, .sk-platform, .sk-credit) {
+	display: block;
+	grid-column: 1 / -1;
+}
+
+/* Header row: page number left, the family's name right. */
+html[data-skin='teletekst'] .sk-no {
+	order: 1;
+	grid-column: 1;
+}
+
+html[data-skin='teletekst'] .sk-family {
+	order: 2;
+	grid-column: 2;
+	color: var(--yellow);
+}
+
+html[data-skin='teletekst'] .sk-no::before {
+	content: 'P' var(--tt-range, '');
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-no {
+	font-size: 0;
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-no::before {
+	content: 'P100';
+	font-size: var(--row);
+}
+
+html[data-skin='teletekst'] .slot[data-format='liner'] {
+	--tt-range: '1';
+}
+
+html[data-skin='teletekst'] .slot[data-format='tape'] {
+	--tt-range: '2';
+}
+
+html[data-skin='teletekst'] .slot[data-format='listing'] {
+	--tt-range: '3';
+}
+
+html[data-skin='teletekst'] .slot[data-format='sleeve'] {
+	--tt-range: '4';
+}
+
+html[data-skin='teletekst'] .slot[data-format='cast'] {
+	--tt-range: '5';
+}
+
+html[data-skin='teletekst'] .slot[data-format='slide'] {
+	--tt-range: '6';
+}
+
+html[data-skin='teletekst'] .slot[data-format='polaroid'] {
+	--tt-range: '7';
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] {
+	--tt-range: '8';
+}
+
+/* Tag row: the kind on the card's pigment, the subpage in cyan. */
+html[data-skin='teletekst'] .sk-badge {
+	order: 3;
+	grid-column: 1;
+	justify-self: start;
+	max-width: 100%;
+	padding: 0 1ch;
+	background: var(--field);
+	color: var(--on-field);
+	text-shadow: none;
+}
+
+html[data-skin='teletekst'] .sk-of {
+	order: 4;
+	grid-column: 2;
+	font-size: 0;
+}
+
+html[data-skin='teletekst'] .sk-of::before {
+	content: '1/2';
+	font-size: var(--row);
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .back .bh::after {
+	content: '2/2';
+	color: var(--cyan);
+}
+
+/* Double height: one row of text, stretched over two. */
+html[data-skin='teletekst'] .sk-title {
+	order: 5;
+	grid-row: span 2;
+	align-self: start;
+	height: var(--row);
+	transform: scaleY(2);
+	transform-origin: 0 0;
+	color: var(--yellow);
+}
+
+/* ---------- The block mosaic: the picture, pixelated to the eight colours ---------- */
+
+html[data-skin='teletekst'] .card.front :is(.pic, .screen, .frame, .art, .winw, .photo, .sender) {
+	order: 6;
+	position: relative;
+	inset: auto;
+	grid-column: 1 / -1;
+	grid-row: span 7;
+	align-self: start;
+	width: auto;
+	height: calc(var(--row) * 6.5);
+	min-height: 0;
+	margin: calc(var(--row) * 0.25) 0;
+	padding: 0;
+	border: 0;
+	aspect-ratio: auto;
+	transform: none;
+	box-shadow: none;
+	background: var(--card);
+	overflow: hidden;
+}
+
+html[data-skin='teletekst']
+	.card.front
+	:is(.pic, .screen, .frame, .art, .winw, .photo, .sender)::after,
+html[data-skin='teletekst']
+	.card.front
+	:is(.pic, .screen, .frame, .art, .winw, .photo, .sender)::before {
+	display: none;
+}
+
+html[data-skin='teletekst'] .card.front :is(.pic, .screen, .frame, .art, .winw, .photo) img,
+html[data-skin='teletekst'] .card.front .sender svg {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	mix-blend-mode: normal;
+	image-rendering: pixelated;
+	filter: saturate(2.4) brightness(1.15) contrast(1.3)
+		url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='m' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feFlood x='2' y='3' width='1' height='1'/><feComposite width='5' height='6'/><feTile result='t'/><feComposite in='SourceGraphic' in2='t' operator='in'/><feMorphology operator='dilate' radius='2.5 3'/><feComponentTransfer><feFuncR type='discrete' tableValues='0 1 1'/><feFuncG type='discrete' tableValues='0 1 1'/><feFuncB type='discrete' tableValues='0 1 1'/><feFuncA type='discrete' tableValues='0 1'/></feComponentTransfer></filter></svg>#m");
+}
+
+html[data-skin='teletekst'] .card.front .sender svg {
+	object-fit: contain;
+	color: var(--green);
+}
+
+/* Fields: a cyan label, the value in white. */
+html[data-skin='teletekst']
+	:is(.sk-role, .sk-client, .sk-period, .sk-platform, .sk-credit)::before {
+	display: inline-block;
+	width: 9ch;
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .sk-role {
+	order: 7;
+}
+
+html[data-skin='teletekst'] .sk-role::before {
+	content: 'Role';
+}
+
+html[data-skin='teletekst'] .sk-client {
+	order: 8;
+}
+
+html[data-skin='teletekst'] .sk-client::before {
+	content: 'Client';
+}
+
+html[data-skin='teletekst'] .sk-period {
+	order: 9;
+}
+
+html[data-skin='teletekst'] .sk-period::before {
+	content: 'Period';
+}
+
+html[data-skin='teletekst'] .sk-platform {
+	order: 10;
+}
+
+html[data-skin='teletekst'] .sk-platform::before {
+	content: 'Platform';
+}
+
+html[data-skin='teletekst'] .sk-credit {
+	order: 11;
+}
+
+html[data-skin='teletekst'] .sk-credit::before {
+	content: 'Credit';
+}
+
+html[data-skin='teletekst'] .sk-summary {
+	order: 12;
+	grid-row: span 3;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	white-space: normal;
+	color: var(--green);
+}
+
+/* A clipping has no picture: its text gets the rows. */
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
+	grid-row: span 9;
+	-webkit-line-clamp: 9;
+	margin-top: var(--row);
+	color: var(--ink);
+}
+
+/* The four coloured keys along the bottom: the family's other cards, then a cyan key. */
+html[data-skin='teletekst'] .sk-plate > .sk-siblings {
+	position: absolute;
+	inset: auto 3.2cqw calc(var(--row) * 0.5);
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 1.2cqw;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: calc(var(--row) * 0.8);
+	text-shadow: none;
+}
+
+html[data-skin='teletekst'] .sk-siblings li,
+html[data-skin='teletekst'] .sk-siblings::after {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	display: block;
+	width: auto;
+	height: auto;
+	padding: 0 0.5ch;
+	animation: none;
+	color: var(--card);
+	background: var(--red);
+}
+
+html[data-skin='teletekst'] .sk-siblings li:nth-child(2) {
+	background: var(--green);
+}
+
+html[data-skin='teletekst'] .sk-siblings li:nth-child(3) {
+	background: var(--yellow);
+}
+
+html[data-skin='teletekst'] .sk-siblings::after {
+	content: '';
+	grid-column: 4;
+	background: var(--cyan);
+}
+
+/* ---------- P100: the player card is the index page ---------- */
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-title {
+	grid-column: 1;
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-summary {
+	grid-column: 1;
+	grid-row: span 1;
+	-webkit-line-clamp: 1;
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .card.front .frame {
+	grid-column: 2;
+	grid-row: 3 / span 3;
+	width: 26cqw;
+	height: calc(var(--row) * 3);
+	margin: 0;
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .frame .open {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+html[data-skin='teletekst'] .card.front .sk-index {
+	order: 13;
+	display: block;
+	grid-column: 1 / -1;
+	grid-row: span 16;
+	margin: calc(var(--row) * 0.5) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+html[data-skin='teletekst'] .sk-index li {
+	position: relative;
+	height: var(--row);
+	overflow: hidden;
+	white-space: nowrap;
+	color: var(--ink);
+}
+
+html[data-skin='teletekst'] .sk-index li:nth-child(odd) {
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .sk-index li::after {
+	content: ' .....................................................';
+	color: var(--green);
+}
+
+html[data-skin='teletekst'] .sk-index li span {
+	position: absolute;
+	z-index: 1;
+	right: 0;
+	padding-left: 1ch;
+	background: var(--card);
+	color: var(--yellow);
+}
+
+html[data-skin='teletekst'] .sk-index li[data-current] {
+	background: var(--blue);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .sk-index li[data-current]::after {
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .sk-index li[data-current] span {
+	background: var(--blue);
+}
+
+/* ---------- The ticket keeps its own front, in teletext colours ---------- */
+
+html[data-skin='teletekst'] .ticket .card.front h2 {
+	color: var(--yellow);
+}
+
+html[data-skin='teletekst'] .ticket .card.front .meta,
+html[data-skin='teletekst'] .ticket .stub.bk .meta {
+	color: var(--cyan);
+}
+
+/* The stub's printed side is on the pigment: it keeps the stub's solved text colour. */
+html[data-skin='teletekst'] .ticket .stub:not(.bk) .meta {
+	color: inherit;
+}
+
+html[data-skin='teletekst'] .ticket :is(.stub, .stubshadow) {
+	border-color: var(--ink);
+}
+
+/* ---------- Subpage 2/2: the back ---------- */
+
+/* The header row, on every back: the red key back, the catalogue number, 2/2. */
+html[data-skin='teletekst'] .back .bh {
+	position: static;
+	order: -1;
+	background: var(--card);
+	color: var(--cyan);
+	padding: calc(var(--row) * 0.5) 3.2cqw 0;
+	font-size: max(0.625rem, 2.8cqw);
+}
+
+html[data-skin='teletekst'] .back .bh .cat {
+	color: var(--yellow);
+}
+
+html[data-skin='teletekst'] .turn-back {
+	border: 0;
+	padding: 0.2em 1ch;
+	background: var(--red);
+	color: var(--card);
+	font-size: max(0.625rem, 2.8cqw);
+	letter-spacing: 0;
+	text-shadow: none;
+}
+
+/* Smallest type on a back: Bedstead draws on a 6 x 10 grid, so 10px is one pixel per dot. */
+html[data-skin='teletekst']
+	.back
+	:is(h3, dl, dt, .meta, .go, .slotline, .spine span, .jcard .top .meta, .tv .np .meta),
+html[data-skin='teletekst'] .back .entry .eps li::before,
+html[data-skin='teletekst'] .back .stats .record li span:last-child {
+	font-size: max(0.625rem, 2.6cqw);
+	letter-spacing: 0;
+	opacity: 1;
+}
+
+/* On black: yellow headings, cyan labels, yellow numbers, no grey rules. */
+html[data-skin='teletekst'] .back :is(h2, .disp) {
+	font-weight: 400;
+	letter-spacing: 0;
+}
+
+html[data-skin='teletekst'] .back .bb > :is(h2, .disp),
+html[data-skin='teletekst'] .back :is(.photoback, .np, .entry, .clip) :is(h2, .disp) {
+	color: var(--yellow);
+}
+
+html[data-skin='teletekst'] .back .bb > :is(h3, dl dt, .meta:not(.slotline, .byline)),
+html[data-skin='teletekst'] .back :is(.sides, .np, .photoback) :is(h3, dt),
+html[data-skin='teletekst'] .back .bb > * > :is(h3, dt) {
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .back :is(.tracks, .eps, .queue, .topics, .inscription, .record) li,
+html[data-skin='teletekst'] .back .mount :is(.hand, dd) {
+	border-color: transparent;
+}
+
+html[data-skin='teletekst'] .back :is(.tracks, .queue) li::before {
+	color: var(--yellow);
+}
+
+/* Tints are not teletext: a pigment band carries its own solved text colour, or it goes. */
+html[data-skin='teletekst'] .back .jcard .spine,
+html[data-skin='teletekst'] .back .entry .eps li::before {
+	border: 0;
+	background: var(--field);
+	color: var(--on-field);
+}
+
+html[data-skin='teletekst'] .back .stats dl div {
+	background: var(--blue);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .back .mount .hand {
+	color: var(--ink);
+}
+
+/* Bedstead is far wider than a condensed face: ten letters at 14cqw run off the slide. */
+html[data-skin='teletekst'] .back .mount .plate h2 {
+	max-width: 100%;
+	font-size: 10cqw;
+	overflow-wrap: anywhere;
+}
+
+html[data-skin='teletekst'] .back .stats dl dt {
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .back :is(.tv .display, .tv .stand) {
+	border-color: var(--card);
+	background: var(--card);
+	color: var(--ink);
+}
+
+html[data-skin='teletekst'] .go {
+	border: 0;
+	background: var(--blue);
+	color: var(--white);
+	text-shadow: none;
+}
+
+html[data-skin='teletekst'] .go:hover {
+	background: var(--white);
+	color: var(--card);
+}
+
+/* The new subpage paints row by row, once, as it arrives. */
+@media (prefers-reduced-motion: no-preference) {
+	html[data-skin='teletekst'] .slot.is-flipped .back .bb {
+		animation: teletekst-paint 0.4s steps(12, end) both;
+	}
+}
