@@ -1,0 +1,57 @@
+# Foil
+
+One collectible frame for every card, dealt on a dark felt table.
+
+## The frame
+
+- **Front**: a dark border round a foil plate in the card's pigment (`--field`), with a static
+  streak and fine diagonal lines so the card looks finished without the sheen.
+- **Name bar**: `.sk-title`, a chamfered dark strip across the top, in Unbounded.
+- **Art window**: each format's own picture moves into the same window (`.art`, `.pic`, `.screen`,
+  `.photo`, `.winw`, `.sender`). The clipping shows its column rules (`.cols`), the liner its
+  principles list. The plate is cut out over the window with a mask, so the picture sits under it.
+- **Card type**: `.sk-badge`, a pill on the window's lower edge.
+- **Stat pills**: `.sk-period`, `.sk-role`, `.sk-platform`, `.sk-client`, `.sk-credit`; then
+  `.sk-summary` in a rules box (clamped to five lines).
+- **Footer**: `.sk-family-code` and `.sk-family` on the left; `.sk-no` / `.sk-of` on the right, with
+  a rarity mark beside it: a shape by `data-kind` (work a diamond, article a square, photo a circle,
+  person a star, practice a triangle). The only CSS `content` string is the `/` between the numbers.
+- **Player**: the full-art variant. The photo fills the plate; bar, badge, "Open to work" and
+  summary sit on it.
+- **Ticket**: keeps its own row, stub and tear (the plate is hidden there, so its buttons stay
+  reachable); it gets the rounded frame and the face.
+- The format's own front copy stays in the accessibility tree, visually hidden; the plate is
+  `aria-hidden`.
+
+## Back
+
+The format's back layout is kept. Foil adds a pigment and silver inner frame, Unbounded headings,
+abilities (the highlight lists) as rows with a pip of the card's colour, and equipment (the stack
+`dd`s on the tape, sleeve and player backs) as outlined pills.
+
+## Motion
+
+`pointer: true`. The hovered card alone gets the holo layer (`.sk-fx`): a glare and a pigment
+rainbow, both placed by `--px` / `--py`, blended with `color-dodge`. It is off on touch, under
+reduced motion and in still mode. Tilt is `8` (the default is 14). CSS only: no canvas, no rAF.
+
+## Font
+
+|         |                                                                                              |
+| ------- | -------------------------------------------------------------------------------------------- |
+| File    | `public/fonts/unbounded-700-basic.woff2`, 11,076 bytes                                       |
+| Source  | Google Fonts, Unbounded v12, latin, weight 700 (static)                                      |
+| Version | 1.701 (name ID 5: `Version 1.701;gftools[0.9.28.dev5+ged2979d]`)                             |
+| Licence | SIL OFL 1.1, `public/fonts/OFL-Unbounded.txt` (Copyright 2022 The Unbounded Project Authors) |
+
+Subset with fonttools:
+
+```bash
+pyftsubset unbounded-700.woff2 --flavor=woff2 --layout-features='kern,liga,case,cpsp' \
+  --unicodes='U+0020-007E,U+00A0,U+00B7,U+00C0-00DE,U+2013-2014,U+2018-201D,U+2026' \
+  --output-file=unbounded-700-basic.woff2
+```
+
+Capitals and lower case, basic punctuation, Latin-1 capitals (for uppercase accents), dashes,
+curly quotes and the ellipsis. Anything else (for example ♭) falls back to the next face in the
+stack.

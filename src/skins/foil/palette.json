@@ -1,0 +1,19 @@
+{
+	"paper": "#0d1a14",
+	"card": "#f5eedc",
+	"ink": "#111214",
+	"yellow": "#f2c230",
+	"orange": "#ee8a2a",
+	"red": "#e2553f",
+	"blue": "#4f7ae6",
+	"green": "#3fae6a",
+	"ground": "#0d1a14",
+	"focus": "#e0457b",
+	"chip-bg": "#f5eedc",
+	"chip-ink": "#111214",
+	"chip-on-bg": "#f2c230",
+	"chip-on-ink": "#111214",
+	"bar-ink": "#f5eedc",
+	"silver": "#c9cdd3",
+	"felt": "#16291f"
+}
