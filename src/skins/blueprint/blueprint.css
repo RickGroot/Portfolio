@@ -1,0 +1,945 @@
+/*
+ * Blueprint: every card is a drawing sheet. Prussian-blue stock, white line
+ * work, a double border with zone references, a title block, and one red
+ * pencil for what to look at next. The palette is inverted (card = the blue
+ * sheet, ink = white), so the base cascade already draws white on blue; this
+ * sheet adds the drafting furniture and repairs the few places where the base
+ * lays a solid block of ink.
+ *
+ * Words in `content` are drawing furniture only (zone references, field
+ * labels); every value comes from the card's own markup.
+ */
+
+@font-face {
+	font-family: blueprint-mono;
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('/fonts/b612-mono-400-blueprint.woff2') format('woff2');
+}
+
+@font-face {
+	font-family: blueprint-mono;
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('/fonts/b612-mono-700-blueprint.woff2') format('woff2');
+}
+
+html[data-skin='blueprint'] {
+	--mono: blueprint-mono, ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	--tilt: 2;
+	--drop: 5px;
+	--shadow-filter: blur(3px);
+	--line: color-mix(in srgb, var(--ink) 80%, transparent);
+	--dim: color-mix(in srgb, var(--ink) 72%, var(--card));
+	--faint: color-mix(in srgb, var(--ink) 8%, transparent);
+	--mat-line: color-mix(in srgb, var(--shade) 8%, transparent);
+	--mat-line-2: color-mix(in srgb, var(--shade) 15%, transparent);
+	/* The frame: an outer line at --fo, the zone band, the inner line at --fi. */
+	--fo: 1.4cqw;
+	--fi: 4.6cqw;
+	--zone: 700 2.3cqw / 1 var(--mono);
+}
+
+/* ---- the drafting table: a centimetre grid, every fifth line stronger ---- */
+
+html[data-skin='blueprint'] body {
+	background-color: var(--paper);
+	background-image:
+		linear-gradient(to right, var(--mat-line-2) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--mat-line-2) 1px, transparent 1px),
+		linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px);
+	background-size:
+		190px 190px,
+		190px 190px,
+		38px 38px,
+		38px 38px;
+}
+
+html[data-skin='blueprint'] .shadow,
+html[data-skin='blueprint'] .ticket .stubshadow {
+	background: var(--shade);
+}
+
+html[data-skin='blueprint'] .shadow {
+	opacity: 0.5;
+}
+
+/* Torn off, the stub is its own slip, as tall as the ticket, laid over the */
+/* frame: inside the frame its back would scroll. */
+html[data-skin='blueprint'] .ticket.is-torn .stubwrap {
+	margin-block: calc(-1 * (var(--fi) + 2.6cqw));
+}
+
+html[data-skin='blueprint'] .chip {
+	box-shadow: 3px 3px 0 var(--shade);
+	border-color: var(--shade);
+}
+
+html[data-skin='blueprint'] ::selection {
+	background: var(--pencil);
+	color: var(--card);
+}
+
+/* ---- the sheet: blue stock, a faint grid, a double border ---- */
+
+html[data-skin='blueprint'] .card {
+	border: 1px solid var(--line);
+	background-color: var(--card);
+	background-image:
+		radial-gradient(
+			ellipse 60% 40% at 18% 12%,
+			color-mix(in srgb, var(--ink) 6%, transparent),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 50% at 88% 80%,
+			color-mix(in srgb, var(--shade) 50%, transparent),
+			transparent 70%
+		),
+		linear-gradient(to right, var(--faint) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--faint) 1px, transparent 1px);
+	background-size:
+		100% 100%,
+		100% 100%,
+		2.5cqw 2.5cqw,
+		2.5cqw 2.5cqw;
+	background-position:
+		0 0,
+		0 0,
+		var(--fi) var(--fi),
+		var(--fi) var(--fi);
+	box-shadow:
+		inset 0 0 0 var(--fo) var(--card),
+		inset 0 0 0 calc(var(--fo) + 1px) var(--line),
+		inset 0 0 0 var(--fi) var(--card),
+		inset 0 0 0 calc(var(--fi) + 1.5px) var(--ink),
+		inset 0 0 4cqw color-mix(in srgb, var(--shade) 80%, transparent);
+	padding: calc(var(--fi) + 2.6cqw);
+	gap: 2.4cqw;
+}
+
+/* Zone references: 1-4 across the top and bottom, A-D down the sides. */
+html[data-skin='blueprint'] .card::before,
+html[data-skin='blueprint'] .card::after,
+html[data-skin='blueprint'] .sk-fx::before,
+html[data-skin='blueprint'] .sk-fx::after {
+	position: absolute;
+	z-index: 1;
+	pointer-events: none;
+	opacity: 1;
+	mix-blend-mode: normal;
+	background: none;
+	color: var(--dim);
+	font: var(--zone);
+	text-align: justify;
+	text-align-last: justify;
+	transition: none;
+}
+
+html[data-skin='blueprint'] .card::before,
+html[data-skin='blueprint'] .card::after {
+	content: '\a0 1\a0 \a0 2\a0 \a0 3\a0 \a0 4\a0 ';
+	left: var(--fi);
+	right: var(--fi);
+	height: calc(var(--fi) - var(--fo));
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+
+html[data-skin='blueprint'] .card::before {
+	inset-block: var(--fo) auto;
+}
+
+html[data-skin='blueprint'] .card::after {
+	inset-block: auto var(--fo);
+}
+
+/* A drawing turned over counts its zones from the other edge. */
+html[data-skin='blueprint'] .back::before,
+html[data-skin='blueprint'] .back::after {
+	content: '\a0 4\a0 \a0 3\a0 \a0 2\a0 \a0 1\a0 ';
+}
+
+html[data-skin='blueprint'] .sk-fx {
+	display: block;
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+html[data-skin='blueprint'] .sk-fx::before,
+html[data-skin='blueprint'] .sk-fx::after,
+html[data-skin='blueprint'] .back .bh::before,
+html[data-skin='blueprint'] .back .bh::after,
+html[data-skin='blueprint'] .polaroid .back .bb::before,
+html[data-skin='blueprint'] .polaroid .back .bb::after {
+	content: '\a0 A\a0 \a0 B\a0 \a0 C\a0 \a0 D\a0 ';
+	position: absolute;
+	top: var(--fi);
+	bottom: var(--fi);
+	width: calc(var(--fi) - var(--fo));
+	writing-mode: vertical-lr;
+	text-orientation: upright;
+	display: block;
+	text-align: justify;
+	text-align-last: justify;
+	color: var(--dim);
+	font: var(--zone);
+	line-height: calc(var(--fi) - var(--fo));
+	pointer-events: none;
+}
+
+html[data-skin='blueprint'] .sk-fx::before,
+html[data-skin='blueprint'] .back .bh::before,
+html[data-skin='blueprint'] .polaroid .back .bb::before {
+	left: var(--fo);
+}
+
+html[data-skin='blueprint'] .sk-fx::after,
+html[data-skin='blueprint'] .back .bh::after,
+html[data-skin='blueprint'] .polaroid .back .bb::after {
+	right: var(--fo);
+}
+
+html[data-skin='blueprint'] .back .bh::before,
+html[data-skin='blueprint'] .back .bh::after,
+html[data-skin='blueprint'] .polaroid .back .bb::before,
+html[data-skin='blueprint'] .polaroid .back .bb::after {
+	content: '\a0 D\a0 \a0 C\a0 \a0 B\a0 \a0 A\a0 ';
+}
+
+/* A photo's header is pinned to its corner, so it would hold the marks in */
+/* a corner; its body, which is not positioned, draws them on the card. */
+html[data-skin='blueprint'] .polaroid .back .bh::before,
+html[data-skin='blueprint'] .polaroid .back .bh::after {
+	content: none;
+}
+
+/* Backs: a slimmer frame, and the body gives up its own padding to it, so a */
+/* back spends no more height than the base does and never scrolls. */
+/* The body runs down into the bottom band, so on touch a bottom link's */
+/* 44px target lands in the frame, not past the body. */
+html[data-skin='blueprint'] .card.back {
+	--fo: 1cqw;
+	--fi: 3.6cqw;
+	padding: var(--fi) calc(var(--fi) + 1.4cqw) 0;
+	gap: 0;
+}
+
+html[data-skin='blueprint'] .back .bb {
+	padding: 1.2cqw 0 max(calc(var(--fi) + 1cqw), 12px);
+}
+
+/* The body has no side padding here, so nothing in it may hang outside: */
+/* the sleeve's hanging heads and the full-bleed meta bands stay in the column. */
+html[data-skin='blueprint'] .sleeve .back h2,
+html[data-skin='blueprint'] .sleeve .back h3 {
+	margin-left: 0;
+}
+html[data-skin='blueprint'] .back .bb.entry > .slotline,
+html[data-skin='blueprint'] .back .bb.clip > .byline {
+	margin-inline: 0;
+	padding-inline: 1.6cqw;
+}
+/* The shared ring on the back is card paper, which is the sheet itself here; */
+/* --focus is under 3:1 on the blue, so every ring inside a card is red pencil. */
+html[data-skin='blueprint'] .card :focus-visible,
+html[data-skin='blueprint'] .card.back:focus-visible {
+	outline-color: var(--pencil);
+}
+/* The slide's label is lettered square on the sheet, not stuck on at a tilt. */
+html[data-skin='blueprint'] .mount .hand {
+	transform: none;
+}
+/* B612 is a wide mono: labels keep their tracking tight. */
+html[data-skin='blueprint'] .back dl dt {
+	letter-spacing: 0.02em;
+}
+
+/* The tape's J-card sits inside the frame, so it drops its own side margins. */
+html[data-skin='blueprint'] .jcard .top {
+	padding: 0 0 1cqw;
+	background: none;
+	color: var(--ink);
+}
+
+html[data-skin='blueprint'] .jcard .body {
+	grid-template-columns: 6cqw minmax(0, 1fr);
+}
+
+html[data-skin='blueprint'] .jcard .spine {
+	background: none;
+}
+
+html[data-skin='blueprint'] .jcard .sides section {
+	padding: 1.6cqw 0 1.6cqw 2cqw;
+	gap: 1cqw;
+}
+
+html[data-skin='blueprint'] .back .jcard .links {
+	padding: 1.6cqw 0 0;
+}
+
+/* The turnable corner: the one mark in red pencil. */
+html[data-skin='blueprint'] .turn .corner {
+	right: var(--fi);
+	bottom: var(--fi);
+	width: 5cqw;
+	background: linear-gradient(135deg, transparent 50%, var(--focus) 50%);
+}
+
+/* ---- the title block: sheet, drawing type, period, in one strip ---- */
+
+html[data-skin='blueprint'] .sk-plate {
+	display: flex;
+	flex-shrink: 0;
+	margin-top: auto;
+	/* Clear of the red corner, which sits on the frame below-right. */
+	margin-right: 5.5cqw;
+	border: 1.5px solid var(--ink);
+	font: 700 clamp(10px, 2.6cqw, 11px) / 1.15 var(--mono);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink);
+	position: relative;
+	z-index: 1;
+}
+
+html[data-skin='blueprint'] .sk-plate > * {
+	display: none;
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-no,
+html[data-skin='blueprint'] .sk-plate .sk-badge,
+html[data-skin='blueprint'] .sk-plate .sk-period {
+	display: block;
+	padding: 0.9cqw 1.6cqw 1cqw;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* When a two-line date makes the block taller, the values stay on the */
+/* bottom line, level with "of 16". */
+html[data-skin='blueprint'] .sk-plate .sk-no,
+html[data-skin='blueprint'] .sk-plate .sk-badge {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+/* The sheet cell keeps its label whole; the date wraps instead. */
+html[data-skin='blueprint'] .sk-plate .sk-no {
+	flex-shrink: 0;
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-badge {
+	order: 2;
+	flex: 1 0 auto;
+	border-left: 1px solid var(--line);
+}
+
+/* A long date wraps onto a second line rather than cutting the type short. */
+html[data-skin='blueprint'] .sk-plate .sk-period {
+	order: 3;
+	min-width: 0;
+	border-left: 1px solid var(--line);
+	text-align: right;
+	white-space: normal;
+	text-wrap: balance;
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-no::before,
+html[data-skin='blueprint'] .sk-plate .sk-badge::before,
+html[data-skin='blueprint'] .sk-plate .sk-period::before {
+	display: block;
+	margin-bottom: 0.4cqw;
+	font-weight: 400;
+	font-size: max(0.78em, 10px);
+	color: var(--dim);
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-no::before {
+	content: 'Sheet';
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-badge::before {
+	content: 'Dwg type';
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-period::before {
+	content: 'Date';
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-of {
+	display: block;
+	order: 1;
+	padding: 0.9cqw 1.6cqw 1cqw 0;
+	align-self: end;
+	white-space: nowrap;
+}
+
+html[data-skin='blueprint'] .sk-plate .sk-of::before {
+	content: 'of ';
+	font-weight: 400;
+	color: var(--dim);
+}
+
+/* The ticket is its own form: no title block. */
+html[data-skin='blueprint'] .ticket .sk-plate {
+	display: none;
+}
+
+/* ---- prints: cyanotype. The screen goes white-on-blue, not dark-on-dark ---- */
+
+html[data-skin='blueprint'] .print {
+	background: var(--card);
+	outline: 1px solid var(--line);
+	outline-offset: -1px;
+}
+
+html[data-skin='blueprint'] .print img {
+	mix-blend-mode: screen;
+	filter: grayscale(1) brightness(var(--print-lift, 2.6)) contrast(0.8);
+	opacity: 0.92;
+}
+
+html[data-skin='blueprint'] .print::after {
+	mix-blend-mode: normal;
+	background:
+		linear-gradient(to right, var(--faint) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--faint) 1px, transparent 1px);
+	background-size: 2.5cqw 2.5cqw;
+}
+
+/* A dimension line across the top of every drawn view: ticks, no figure. */
+html[data-skin='blueprint'] .print::before,
+html[data-skin='blueprint'] .player .frame::before {
+	content: '';
+	position: absolute;
+	z-index: 2;
+	top: 1.4cqw;
+	left: 6%;
+	right: 6%;
+	height: 1.6cqw;
+	border-inline: 1px solid var(--ink);
+	background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat;
+	pointer-events: none;
+	filter: drop-shadow(0 0 1px var(--shade));
+}
+
+/* Photographs keep their colour; they are pinned to the sheet, not drawn. */
+html[data-skin='blueprint'] .polaroid .photo,
+html[data-skin='blueprint'] .slide .winw {
+	background: var(--shade);
+	border: 1.5px solid var(--ink);
+}
+
+/* A long caption wraps the title block to a third line: the photo gives way */
+/* (it is cropped, not squashed) rather than the block crossing the frame. */
+html[data-skin='blueprint'] .polaroid .photo {
+	margin-top: 0;
+	flex-shrink: 1;
+	min-height: 0;
+}
+
+/* ---- formats that lay a solid block of ink: back to the sheet ---- */
+
+html[data-skin='blueprint'] .tape .front {
+	background-color: var(--card);
+	color: var(--ink);
+}
+
+/* The label keeps its full height, so the cover and the stack lines never */
+/* run under the window; the window is drawn small, in what is left above */
+/* the title block. */
+html[data-skin='blueprint'] .tape .label {
+	flex: 1 0 auto;
+	border-top-width: 2.5cqw;
+}
+html[data-skin='blueprint'] .tape .label > div {
+	padding-block: 1.6cqw;
+	gap: 0.8cqw;
+}
+/* The cover fills whatever the text column leaves it; a tall screen crops */
+/* from the top instead of pushing the title block off the sheet. */
+html[data-skin='blueprint'] .tape .pic img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: top;
+}
+html[data-skin='blueprint'] .tape .win {
+	flex: none;
+	height: 5.6cqw;
+	margin: 1.2cqw 24cqw 0;
+	padding: 0 3cqw;
+	background: transparent;
+	border: 1.5px solid var(--ink);
+}
+html[data-skin='blueprint'] .tape .win::before {
+	left: 10cqw;
+	right: 10cqw;
+	height: 2.6cqw;
+}
+html[data-skin='blueprint'] .tape .reel {
+	width: 4.4cqw;
+	border-width: 1px;
+}
+
+html[data-skin='blueprint'] .screen {
+	background: var(--card);
+	border-color: var(--ink);
+}
+
+/* The frame takes width the base gives the title, so a long word would push */
+/* the screen past the frame: the screen gives way instead. */
+html[data-skin='blueprint'] .listing .mid {
+	grid-template-columns: 1fr minmax(0, 44cqw);
+}
+
+html[data-skin='blueprint'] .tv .display {
+	background: var(--card);
+	color: var(--ink);
+	border: 1.5px solid var(--ink);
+}
+
+/* The stand hangs under the set, clear of the frame's rule: on the rule it */
+/* reads as a notch in the frame. */
+html[data-skin='blueprint'] .tv .stand {
+	background: none;
+	border: 1.5px solid var(--ink);
+	margin-bottom: 2.6cqw;
+}
+
+/* The cast drawing stays inside the frame, above the title block. */
+html[data-skin='blueprint'] .cast .sender {
+	margin: 0;
+}
+
+/* The polaroid's code sits above the title block, not on it. */
+html[data-skin='blueprint'] .polaroid .front > .meta {
+	position: static;
+	align-self: flex-end;
+	margin-top: -2cqw;
+}
+
+/* The slide's punch mark is not part of the drawing. */
+html[data-skin='blueprint'] .slide .dot {
+	display: none;
+}
+
+/* Short backs: an article's summary is a box that runs down to its link; */
+/* a photo's notes are a box that ends with its last line. */
+html[data-skin='blueprint'] .back .photoback {
+	background: none;
+}
+
+html[data-skin='blueprint'] .photoback .inscription,
+html[data-skin='blueprint'] .back .clip .points {
+	align-content: start;
+	padding: 0.4cqw 2.4cqw 1.6cqw;
+	border: 1.5px solid var(--ink);
+}
+
+html[data-skin='blueprint'] .back .clip .points {
+	margin-bottom: auto;
+}
+
+/* The box's own top edge is the rule under "In short". */
+html[data-skin='blueprint'] .back .clip h3 {
+	box-shadow: none;
+}
+
+/* The scroller stops at the frame, so no line rests under the rule. */
+html[data-skin='blueprint'] .liner .back .bb {
+	padding-bottom: 0;
+	margin-bottom: max(calc(var(--fi) + 1cqw), 12px);
+}
+
+html[data-skin='blueprint'] .photoback .inscription::before {
+	content: 'Notes';
+	display: block;
+	padding-block: 1.6cqw 0.4cqw;
+	color: var(--dim);
+	font: 700 clamp(10px, 2.6cqw, 11px) / 1.15 var(--mono);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+html[data-skin='blueprint'] .back .clip .points li:last-child,
+html[data-skin='blueprint'] .photoback .inscription li:last-child {
+	border-bottom: 0;
+}
+
+html[data-skin='blueprint'] .back .clip .links {
+	margin-top: 2cqw;
+}
+
+/* The tape's window is left off the drawing: the label takes its room. */
+html[data-skin='blueprint'] .tape .win,
+html[data-skin='blueprint'] .tape .screws {
+	display: none;
+}
+/* With no window to clear, the label takes the height its text needs and */
+/* the stack lines follow the title instead of waiting at the bottom. */
+html[data-skin='blueprint'] .tape .label {
+	flex: 0 0 auto;
+}
+html[data-skin='blueprint'] .tape .lines {
+	margin-top: 1.6cqw;
+}
+
+html[data-skin='blueprint'] .liner .back .principles li > :first-child {
+	margin-bottom: 1.2cqw;
+}
+
+html[data-skin='blueprint'] .sleeve .back .note {
+	padding-left: 0;
+	border-left: 0;
+}
+
+html[data-skin='blueprint'] .sleeve .back .credits dt {
+	min-width: 10ch;
+}
+
+/* The liner: no gaps (the sheet's own gap beat the liner's 0), a slimmer */
+/* strip and title, and a tighter row pitch leave room for every principle */
+/* above the title block; the crop is only a guard. */
+html[data-skin='blueprint'] .liner .front {
+	gap: 0;
+}
+html[data-skin='blueprint'] .liner .strip {
+	padding-block: 1cqw;
+}
+html[data-skin='blueprint'] .liner .front h2 {
+	padding: 1.4cqw 4cqw 0.6cqw;
+}
+html[data-skin='blueprint'] .liner .front > ol {
+	min-height: 0;
+	overflow: hidden;
+	background: repeating-linear-gradient(
+		0deg,
+		transparent 0 calc(5.4cqw - 1px),
+		var(--faint) calc(5.4cqw - 1px) 5.4cqw
+	);
+}
+html[data-skin='blueprint'] .liner .front li {
+	height: 5.4cqw;
+}
+
+/* Tape backs and the player's stats: one column. Two left Side B about */
+/* 120px wide and a stat cell on its own. Side B becomes a title-block row */
+/* of cells under Side A, so the back still fits without scrolling. */
+html[data-skin='blueprint'] .jcard .sides {
+	grid-template-columns: minmax(0, 1fr);
+	/* Side B is anchored to the foot of the sheet, like a title block. */
+	align-content: space-between;
+}
+html[data-skin='blueprint'] .back .jcard .body {
+	flex: 1 0 auto;
+}
+html[data-skin='blueprint'] .jcard .sides section + section {
+	border-left: 0;
+	border-top: 1px dashed var(--line);
+}
+/* Each side's heading is lettered on the rule above it, knocked out of the line. */
+html[data-skin='blueprint'] .jcard .sides section {
+	padding-block: 0.8cqw;
+	gap: 0.6cqw;
+}
+html[data-skin='blueprint'] .back .jcard .tracks li:last-child {
+	border-bottom: 0;
+}
+html[data-skin='blueprint'] .jcard .sides h3 {
+	align-self: flex-start;
+	margin: calc(-0.8cqw - 0.5lh) 0 0 -1cqw;
+	padding-inline: 1cqw;
+	background: var(--card);
+}
+html[data-skin='blueprint'] .back .jcard .tracks li {
+	padding-block: 0.1cqw;
+	line-height: 1.15;
+}
+html[data-skin='blueprint'] .back .jcard .tracks li::before {
+	line-height: inherit;
+}
+html[data-skin='blueprint'] .back .jcard section + section :is(dl, .topics) {
+	grid-template-columns: none;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 0 1.6cqw;
+}
+html[data-skin='blueprint'] .back .jcard section + section :is(dl > div, .topics li) {
+	display: grid;
+	align-content: start;
+	padding: 0;
+	border: 0;
+}
+html[data-skin='blueprint'] .back .jcard section + section :is(dl > div + div, .topics li + li) {
+	padding-left: 1.6cqw;
+	border-left: 1px dashed var(--line);
+}
+/* The stats are one schedule: label and value on a row, rows ruled dashed. */
+html[data-skin='blueprint'] .stats dl {
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0;
+	border: 1.5px solid var(--ink);
+}
+html[data-skin='blueprint'] .back .stats dl div {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: baseline;
+	column-gap: 3cqw;
+	padding: 1cqw 2.4cqw;
+	border: 0;
+	background: none;
+}
+html[data-skin='blueprint'] .back .stats dl div + div {
+	border-top: 1px dashed var(--line);
+}
+
+/* The sleeve: art and meter clear the title block; the record is drawn. */
+/* The art stays clear of the title lettering; the date is in the title block. */
+html[data-skin='blueprint'] .sleeve .front > .meta > span:not(.cat) {
+	display: none;
+}
+
+html[data-skin='blueprint'] .sleeve .art {
+	right: calc(var(--fi) + 2.6cqw);
+	bottom: calc(var(--fi) + 19cqw);
+	width: 29cqw;
+	border: 1.5px solid var(--ink);
+}
+
+html[data-skin='blueprint'] .sleeve .meter {
+	left: calc(var(--fi) + 2.6cqw);
+	bottom: calc(var(--fi) + 19cqw);
+	width: 28cqw;
+}
+
+html[data-skin='blueprint'] .sleeve .sk-plate {
+	margin-top: 0;
+}
+
+html[data-skin='blueprint'] .disc b {
+	background:
+		radial-gradient(
+			circle,
+			var(--card) 0 3%,
+			var(--ink) 3% 3.6%,
+			var(--card) 3.6% 30%,
+			var(--ink) 30% 30.8%,
+			transparent 30.8%
+		),
+		repeating-radial-gradient(
+			circle,
+			transparent 0 5px,
+			color-mix(in srgb, var(--ink) 40%, transparent) 5px 6px
+		),
+		var(--card);
+	box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* ---- the back: a title strip, then tables ---- */
+
+html[data-skin='blueprint'] .back .bh {
+	background: none;
+	color: var(--ink);
+	padding: 0 0 1.6cqw;
+	border-bottom: 1.5px solid var(--ink);
+	box-shadow:
+		0 0.8cqw 0 -0.8cqw var(--card),
+		0 calc(0.8cqw + 1px) 0 -0.8cqw var(--line);
+}
+
+/* A photo's header is pinned to the foot of the sheet, on the frame: */
+/* the frame is its rule. */
+html[data-skin='blueprint'] .polaroid .back .bh {
+	border-bottom: 0;
+	box-shadow: none;
+}
+
+html[data-skin='blueprint'] .back .bh .cat {
+	color: var(--dim);
+}
+
+html[data-skin='blueprint'] .turn-back {
+	color: var(--ink);
+	border: 1px solid var(--ink);
+	background: var(--card);
+	font: 700 clamp(10px, 2.6cqw, 11px) / 1 var(--mono);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+html[data-skin='blueprint'] .turn-back:hover {
+	color: var(--pencil);
+	border-color: var(--pencil);
+}
+
+html[data-skin='blueprint'] .back h3 {
+	font-family: var(--mono);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	box-shadow: 0 1px 0 var(--line);
+}
+
+/* Lists on the back read as numbered schedules: item, then description. */
+/* The rule is a shadow, so it costs the back no height. */
+html[data-skin='blueprint'] .back li {
+	box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+html[data-skin='blueprint'] .go {
+	background: var(--card);
+	color: var(--ink);
+	border: 1px solid var(--ink);
+	font-family: var(--mono);
+	font-weight: 700;
+}
+
+html[data-skin='blueprint'] .go:hover {
+	background: var(--card);
+	color: var(--pencil);
+	border-color: var(--pencil);
+}
+
+/* ---- the player: the general arrangement, with the drawing index ---- */
+
+html[data-skin='blueprint'] .player .front {
+	display: grid;
+	grid-template-columns: 1fr 36%;
+	grid-template-rows: auto auto minmax(0, 1fr) auto;
+	gap: 2cqw 3cqw;
+	align-content: start;
+}
+
+html[data-skin='blueprint'] .player .front > .disp {
+	grid-area: 1 / 1;
+	align-self: end;
+	margin: 0;
+}
+
+html[data-skin='blueprint'] .player .front > .disp::before {
+	content: 'General arrangement';
+	display: block;
+	margin-bottom: 1.6cqw;
+	font: 700 clamp(10px, 2.6cqw, 11px) / 1.2 var(--mono);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--dim);
+}
+
+html[data-skin='blueprint'] .player .front dl {
+	grid-area: 2 / 1;
+	align-self: start;
+	border-top: 1px solid var(--line);
+	font-family: var(--mono);
+}
+
+html[data-skin='blueprint'] .player .front dt {
+	color: var(--dim);
+}
+
+html[data-skin='blueprint'] .player .frame {
+	grid-area: 1 / 2 / 3 / 3;
+	aspect-ratio: 4 / 5;
+	align-self: start;
+	flex: none;
+	border: 1.5px solid var(--ink);
+	background: var(--shade);
+}
+
+html[data-skin='blueprint'] .player .open {
+	left: auto;
+	right: -1px;
+	bottom: 2cqw;
+	transform: rotate(-4deg);
+	transform-origin: 100% 100%;
+	background: var(--card);
+	color: var(--pencil);
+	border: 1.5px solid var(--pencil);
+	font: 700 clamp(10px, 2.4cqw, 11px) / 1 var(--mono);
+	padding: 1cqw 1.6cqw;
+}
+
+/* The index ends on a whole row: a grid of row-high tracks fills what the */
+/* sheet leaves, and the rows that do not fit fall into zero-high tracks. */
+html[data-skin='blueprint'] .player .sk-index {
+	grid-area: 3 / 1 / 4 / 3;
+	display: grid;
+	grid-template-rows: calc(1.42em + 2.4cqw + 1px) repeat(auto-fill, 1.42em);
+	grid-auto-rows: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	min-height: 0;
+	overflow: hidden;
+	font: 400 clamp(10px, 2.75cqw, 11.5px) / 1.42 var(--mono);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	border-top: 1.5px solid var(--ink);
+	position: relative;
+	z-index: 1;
+}
+
+html[data-skin='blueprint'] .player .sk-index::before {
+	content: 'Drawing index';
+	display: block;
+	padding: 1cqw 0 1.4cqw;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	border-bottom: 1px solid var(--line);
+}
+
+html[data-skin='blueprint'] .player .sk-index li {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding-left: 2.4cqw;
+}
+
+html[data-skin='blueprint'] .player .sk-index li span {
+	display: inline-block;
+	min-width: 5cqw;
+	color: var(--dim);
+}
+
+html[data-skin='blueprint'] .player .sk-index li[data-current] {
+	color: var(--pencil);
+	font-weight: 700;
+	box-shadow: inset 0.8cqw 0 0 -0.2cqw var(--pencil);
+}
+
+html[data-skin='blueprint'] .player .sk-index li[data-current] span {
+	color: inherit;
+}
+
+html[data-skin='blueprint'] .player .sk-plate {
+	grid-area: 4 / 1 / 5 / 3;
+}
+
+/* ---- reduced motion and forced colours ---- */
+
+/* The frame is drawn in shadows, which forced colours drop: draw it again. */
+@media (forced-colors: active) {
+	html[data-skin='blueprint'] .card {
+		box-shadow: none;
+		border: 1px solid CanvasText;
+		outline: 1.5px solid CanvasText;
+		outline-offset: calc(-1 * var(--fi) - 1.5px);
+	}
+	/* The current row's pencil mark is a shadow too: draw it as a border. */
+	html[data-skin='blueprint'] .player .sk-index li[data-current] {
+		border-left: 0.6cqw solid CanvasText;
+		padding-left: 1.8cqw;
+	}
+}

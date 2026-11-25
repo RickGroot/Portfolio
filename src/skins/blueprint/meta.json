@@ -1,0 +1,11 @@
+{
+	"label": "Blueprint",
+	"order": 5,
+	"fonts": ["b612-mono-400-blueprint.woff2", "b612-mono-700-blueprint.woff2"],
+	"flip": "rotate",
+	"pointer": false,
+	"drag": true,
+	"ar": {
+		"player": "1 / 1.414"
+	}
+}
