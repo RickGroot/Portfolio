@@ -27,11 +27,13 @@ const LIMITS = {
 	htmlGzip: 25 * 1024,
 	cssGzip: 20 * 1024,
 	jsGzipTotal: 45 * 1024,
-	// 80 KB is what the default look may weigh, and a visitor on a skin pays for
-	// the default fonts plus that skin's own: the budget is the default fonts plus
-	// the LARGEST single skin's fonts, never the sum of all skins. (Archivo is a
-	// static 900 / 62% instance, 12 KB, not the 88 KB variable file.)
-	fontsTotal: 80 * 1024,
+	// 80 KB is what the default look may weigh. (Archivo is a static 900 / 62%
+	// instance, 12 KB, not the 88 KB variable file.)
+	fontsDefault: 80 * 1024,
+	// A visitor on a skin pays for the default fonts plus that skin's own, so the
+	// second budget is the default fonts plus the LARGEST single skin's fonts, never
+	// the sum of all skins. 90 KB leaves a skin about 24 KB: one display face.
+	fontsWithSkin: 90 * 1024,
 	// One skin's stylesheet (palette block, overrides, its own rules), gzip. Proposed
 	// at 8 KB: the whole default CSS is under 20 KB, and a skin replaces, not adds.
 	skinCssGzip: 8 * 1024,
@@ -297,12 +299,15 @@ if (existsSync(fontDir)) {
 	}
 	// A visitor pays for the default fonts plus ONE skin's: so each skin is measured on its
 	// own against what the default leaves, and the headroom is printed for the next one.
-	const room = LIMITS.fontsTotal - total;
+	if (total > LIMITS.fontsDefault)
+		fail(`default fonts are ${kb(total)} (limit ${kb(LIMITS.fontsDefault)})`);
+	else note(`default fonts ${kb(total)} of ${kb(LIMITS.fontsDefault)}`);
+	const room = LIMITS.fontsWithSkin - total;
 	for (const [name, size] of perSkin) {
 		if (size > room)
 			fail(
 				`skin "${name}" fonts are ${kb(size)}; the default fonts (${kb(total)}) leave ${kb(room)} ` +
-					`of the ${kb(LIMITS.fontsTotal)} budget for one skin`,
+					`of the ${kb(LIMITS.fontsWithSkin)} budget for one skin`,
 			);
 		else note(`skin "${name}" fonts ${kb(size)} of ${kb(room)} (${kb(room - size)} headroom)`);
 	}

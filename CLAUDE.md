@@ -93,7 +93,7 @@ attributable failure. The trade-off: a local `pnpm build` will not catch type er
   server. `astro check` writes that cache, and the dev server keeps serving the old shape from it.
 - **CSS is minified by esbuild, not Lightning CSS** (`astro.config.mjs`). Lightning folds
   `animation-timeline` into the `animation` shorthand, which is invalid, and the browser drops it.
-- **Fonts are budgeted at 80 KB total** (default fonts plus the largest single skin's, `scripts/check-assets.mjs`). Archivo is a static 900 / 62%
+- **Fonts are budgeted at 80 KB for the default set, 90 KB with the largest single skin's** (`scripts/check-assets.mjs`). Archivo is a static 900 / 62%
   instance (11.8 KB), not the variable file: a new weight or width means cutting a new instance with
   the recipe in `docs/performance.md`, under a new file name.
 

@@ -86,7 +86,8 @@ its SIL OFL licence alongside (`OFL-<Family>.txt` — redistribution requires it
 Archivo replaced Bricolage Grotesque with the card redesign (2026-11-23): it is VAMP's sleeve face,
 set at weight 900 and 62% width, and nothing else. The file is a static instance at exactly that
 style, cut once from the variable font (90.1 KB → 11.8 KB), so the `check-assets` budget is 80 KB of
-WOFF2 (what a visitor downloads; the licence texts are not counted). The set is 68 KB. It keeps the
+WOFF2 (what a visitor downloads; the licence texts are not counted), and 90 KB for the default set
+plus one skin's own fonts. The set is 68 KB. It keeps the
 whole Latin subset and every layout feature (kerning, ligatures, accents), so it is not capitals-only
 even though the site only sets capitals. Checked against the variable font at 900 / 62% in Chromium
 and WebKit: under 0.02% of pixels differ, all anti-aliasing.

@@ -310,8 +310,9 @@ teletekst 2, leadsheet 3, kwartet 4, blueprint 5, catalogue 6.
 
 ### Budgets
 
-Fonts: 80 KB total = the default fonts (about 66.3 KB) plus the largest single skin's fonts (a visitor
-loads one), so each skin may bring about 13.7 KB; `check-assets` prints the headroom. Each skin sheet:
+Fonts: the default fonts stay under 80 KB (they are about 66.3 KB). The default fonts plus the largest
+single skin's fonts (a visitor loads one) stay under 90 KB, so each skin may bring about 23.7 KB;
+`check-assets` prints the headroom. Each skin sheet:
 8 KB gzip. HTML 25 KB gzip, CSS 20 KB gzip. Initial JS 20 KB, total JS 45 KB, as before. `check-assets` scans
 `dist/skins` for rAF, the blocklist and third-party origins.
 
