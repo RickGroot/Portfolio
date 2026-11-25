@@ -333,3 +333,13 @@ plain('every x-skin href in dist exists', () => {
 	for (const [, href] of html.matchAll(/<link[^>]*rel="x-skin"[^>]*href="([^"]+)"/g))
 		plainExpect(existsSync(`dist${href}`), `dist${href} is missing`).toBe(true);
 });
+
+// --fam is the family's rank (0, 1, 2...), not its letter: a skin picks a colour by it.
+plain('every card has its own place in a family, numbered from 0', () => {
+	const html = readFileSync('dist/index.html', 'utf8');
+	const places = [...html.matchAll(/--fam:(\d+);--pos:(\d+)/g)].map(([, f, p]) => [+f!, +p!]);
+	plainExpect(places.length).toBeGreaterThan(0);
+	plainExpect(new Set(places.map(([f, p]) => `${f}.${p}`)).size).toBe(places.length);
+	const fams = [...new Set(places.map(([f]) => f))].sort((a, b) => a! - b!);
+	plainExpect(fams).toEqual(fams.map((_, i) => i));
+});

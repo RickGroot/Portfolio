@@ -52,8 +52,9 @@ const OX = [0, 10, -8, 6, -12, 4, 12, -6, 8, -10, 0];
 const OY = [0, -6, 8, -4, 6, -8, 4, 10, -6, 4, 0];
 const at = (a: number[]): number => a[index % a.length] ?? 0;
 // --fam and --pos (from 0) place the card in its family, for a skin that
-// colours or offsets by family ("B3" is --fam:1 --pos:2).
-const fam = card.family.code.charCodeAt(0) - 65;
+// colours or offsets by family. --fam is the family's rank by letter, not the
+// letter itself: with families A, C, M and W, "M3" is --fam:2 --pos:2.
+const fam = card.family.index;
 const pos = Number(card.family.code.slice(1)) - 1;
 const lean = `--rot:${at(ROT)}deg;--ox:${at(OX)}px;--oy:${at(OY)}px;--fam:${fam};--pos:${pos}`;
 

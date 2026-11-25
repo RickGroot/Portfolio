@@ -272,7 +272,7 @@ Colours are not tokens: they are `palette.json` (see "Colours" above).
 
 On each card: `data-format`, `data-kind`, `data-pigment`, `data-family` (code), `data-no` and
 `data-total` (zero-padded), and on the slot the inline `--fam` and `--pos` (0-based family and position
-in it: "B3" is `--fam:1; --pos:2`). Each face is `.card[data-face=front|back]`. Skin-only markup: **one convention**, an element with class `sk`,
+in it; the family number is its rank by letter, so with families A, C, M and W, "M3" is `--fam:2; --pos:2`). Each face is `.card[data-face=front|back]`. Skin-only markup: **one convention**, an element with class `sk`,
 `aria-hidden="true"`, and `display:none` in `src/styles/skins.css`; a skin shows it with
 `html[data-skin=NAME] .sk-...`. Present: `.sk-fx` (empty decorative overlay), `.sk-plate` with
 `.sk-badge`, `.sk-no`, `.sk-of`, the published fields (`.sk-period`, `.sk-role`, `.sk-platform`,

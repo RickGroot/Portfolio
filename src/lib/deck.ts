@@ -23,6 +23,8 @@ export interface Family {
 	/** "A2": the family's letter and the card's place in it. */
 	code: string;
 	name: string;
+	/** The family's place among the families, from 0, by letter: with A, C, M and W, "M2" is 2. */
+	index: number;
 	/** The other cards of the family, in order: their code ("A1") and title. */
 	siblings: { code: string; title: string }[];
 }
@@ -375,6 +377,8 @@ function withFamilies(
 			throw new Error(`families: the code "${f.data.code}" is used twice.`);
 		codes.add(f.data.code);
 	}
+	// By letter, not by file order: a collection's order is not promised.
+	const rank = new Map([...codes].sort().map((code, i) => [code, i]));
 	return cards.map((c): Numberless<Card> => {
 		const o = owner.get(c.id);
 		if (!o) {
@@ -387,6 +391,7 @@ function withFamilies(
 			family: {
 				code: `${o.code}${o.position}`,
 				name: o.name,
+				index: rank.get(o.code) ?? 0,
 				siblings: o.ids
 					.map((id, i) => ({ id, code: `${o.code}${i + 1}`, title: titleOf.get(id) ?? id }))
 					.filter((s) => s.id !== c.id)
