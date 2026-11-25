@@ -7,3 +7,4 @@ test-results/
 pnpm-lock.yaml
 public/fonts/
 design/
+.claude/worktrees/
