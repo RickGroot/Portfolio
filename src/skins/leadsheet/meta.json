@@ -1,0 +1,18 @@
+{
+	"label": "Lead sheet",
+	"order": 3,
+	"fonts": ["leadsheet-kalam-700.woff2"],
+	"flip": "left-hinge",
+	"ar": {
+		"sleeve": "10 / 13",
+		"tape": "10 / 13",
+		"listing": "10 / 13",
+		"cast": "10 / 13",
+		"polaroid": "10 / 13",
+		"slide": "10 / 13",
+		"liner": "10 / 13",
+		"article": "10 / 13",
+		"player": "5 / 7"
+	},
+	"w": { "*": "94%" }
+}

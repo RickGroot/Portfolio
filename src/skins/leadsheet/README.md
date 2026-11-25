@@ -1,0 +1,49 @@
+# Lead sheet
+
+Every card is a photocopied page of a jazz lead sheet on a dark table: a hand-lettered title,
+staves drawn in CSS with repeat barlines at both ends, rehearsal marks A, B and C, and the folio in
+the corner. The summary sits under mark B and the stack under mark C; a back is page two of the
+tune, and its headings take the next marks in turn. The player card is the cover, with the index
+of tunes. Ink on paper only, with one red pencil for the stamp, the playhead and focus. Cards turn
+on a left hinge and cast a soft, blurred shadow.
+
+## Rules this skin keeps
+
+- **Notation is decoration.** The staves are empty: no notes, no chord symbols, no tune of any
+  kind is written down, so nothing here transcribes a real piece. The marks and the playhead are
+  `aria-hidden` or drawn in CSS.
+- **Real information stays in plain type.** Titles, periods, roles, clients, summaries, stacks
+  and the index are the site's own text from the markup and the `.sk-*` hooks, set in the fonts
+  the site already ships. Only the titles use the hand-lettered face. Nothing a reader needs
+  depends on reading music.
+- **No real fake book.** No page, cover, logo or name of a published fake book is copied or
+  imitated. The cover is the player card with its index; its words are the site's own.
+- **No invented text.** The only CSS `content` strings are the mark letters A, B, C, the
+  separator dot in the stack, and an empty string for drawn shapes.
+
+## Font
+
+|          |                                                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Face     | Kalam Bold (titles only), `public/fonts/leadsheet-kalam-700.woff2`, 12,520 bytes                                        |
+| Designer | Indian Type Foundry                                                                                                     |
+| Version  | 2.001                                                                                                                   |
+| Source   | google/fonts, `ofl/kalam/Kalam-Bold.ttf`; upstream itfoundry/kalam at commit `03a4d8a33849b1ad9afdee95006bc66d2d4aed94` |
+| Licence  | SIL Open Font License 1.1, `public/fonts/OFL-Kalam.txt`                                                                 |
+
+Subset to the Latin glyphs the titles use (Basic Latin, middle dot, en and em dash, curly quotes),
+kerning only, with fontTools:
+
+```bash
+pyftsubset Kalam-Bold.ttf --flavor=woff2 --layout-features='kern' \
+  --unicodes="U+0020-007E,U+00B7,U+2013-2014,U+2018-2019,U+201C-201D" \
+  --output-file=leadsheet-kalam-700.woff2
+```
+
+The Devanagari glyphs of the full family are dropped. A title with a character outside that list
+falls back to the site's sans. A changed subset gets a new file name: `/fonts/**` is immutable.
+
+## Motion
+
+A red playhead sweeps across the staves while a card is hovered or its button has keyboard focus.
+It never runs under reduced motion, while motion is paused, or offscreen.
