@@ -18,6 +18,8 @@
  * its front (`html:not(.js)`), so every case study and link is reachable.
  */
 
+import { clearPointer, initSkins, skinState } from './skin';
+
 const DRAG_THRESHOLD = 5;
 const WIDE = '(min-width: 821px)';
 const root = document.documentElement;
@@ -307,6 +309,9 @@ export function boot(): void {
 	}
 	void document.fonts.ready.then(fitAll);
 
+	// ---- the skin switcher: a choice made on the page, and what the active skin asks of us ----
+	initSkins(fitAll);
+
 	// ---- still: pause every idle loop -------------------------------------
 	const toggle = document.querySelector<HTMLButtonElement>('.still-toggle');
 	if (toggle) {
@@ -454,17 +459,23 @@ export function boot(): void {
 		// Clamped: on the hover pad around the card the pointer is outside it.
 		const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
 		const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-		slot.style.setProperty('--ry', `${((x - 0.5) * 14).toFixed(2)}deg`);
-		slot.style.setProperty('--rx', `${((0.5 - y) * 14).toFixed(2)}deg`);
+		slot.style.setProperty('--ry', `${((x - 0.5) * skinState.tilt).toFixed(2)}deg`);
+		slot.style.setProperty('--rx', `${((0.5 - y) * skinState.tilt).toFixed(2)}deg`);
 		slot.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
 		slot.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
 		slot.style.setProperty('--mxn', x.toFixed(3));
+		// The skin's own pointer hook, when its meta asks: the hovered card only.
+		if (skinState.pointer) {
+			slot.style.setProperty('--px', `${(x * 100).toFixed(1)}%`);
+			slot.style.setProperty('--py', `${(y * 100).toFixed(1)}%`);
+		}
 	});
 
 	for (const slot of slots) {
 		slot.addEventListener('pointerleave', () => {
 			slot.style.removeProperty('--rx');
 			slot.style.removeProperty('--ry');
+			clearPointer(slot);
 		});
 	}
 
@@ -472,7 +483,14 @@ export function boot(): void {
 	const offsets = new Map<HTMLElement, { x: number; y: number }>();
 
 	table.addEventListener('pointerdown', (e) => {
-		if (e.pointerType !== 'mouse' || e.button !== 0 || !matchMedia(WIDE).matches) return;
+		if (
+			!skinState.drag ||
+			e.pointerType !== 'mouse' ||
+			e.button !== 0 ||
+			!matchMedia(WIDE).matches
+		) {
+			return;
+		}
 		const handle = (e.target as Element).closest<HTMLElement>('.turn');
 		const slot = handle?.closest<HTMLElement>('.slot');
 		if (!handle || !slot) return;
@@ -564,4 +582,15 @@ export function boot(): void {
 	root.classList.remove('will-deal');
 }
 
-boot();
+// A skin chosen on an earlier visit is still being fetched (the bootstrap holds
+// the page with `skin-pending`): lay the table out once it is in, never before.
+if (root.classList.contains('skin-pending')) {
+	const wait = new MutationObserver(() => {
+		if (root.classList.contains('skin-pending')) return;
+		wait.disconnect();
+		boot();
+	});
+	wait.observe(root, { attributes: true, attributeFilter: ['class'] });
+} else {
+	boot();
+}

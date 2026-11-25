@@ -54,9 +54,12 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-      # The deploy jobs consume THIS artifact, so the deployed bytes are the
-      # tested bytes. Rebuilding in the deploy job would ship something no test
-      # ever saw.
+      # The deploy jobs consume THIS artifact (dist/, from `pnpm run build`). The
+      # browser specs run against dist-test/, the same site plus test-only fixture
+      # skins, so what they browse is not byte for byte what ships: the specs that
+      # read dist/ itself (the bootstrap's CSP hashes, no fixture skin, every skin
+      # link resolving) are what tie the two together. Rebuilding in the deploy job
+      # would ship something none of them saw.
       - uses: actions/upload-artifact@v4
         with:
           name: dist

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, newSkinContext, skinMeta } from '../helpers/skins';
 import AxeBuilder from '@axe-core/playwright';
 
 const ROUTES = ['/', '/definitely-not-a-page'];
@@ -20,7 +20,12 @@ for (const path of ROUTES) {
 			.analyze();
 
 		const summary = results.violations.map(
-			(v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.help}`,
+			(v) =>
+				`${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.help}\n` +
+				v.nodes
+					.slice(0, 5)
+					.map((n) => `    ${n.target.join(' ')}`)
+					.join('\n'),
 		);
 		expect(summary, summary.join('\n')).toEqual([]);
 	});
@@ -75,8 +80,8 @@ test('focus is visibly outlined', async ({ page }) => {
 	expect(outline).toBe('3px');
 });
 
-test('under reduced motion nothing runs, and a card turns at once', async ({ browser }) => {
-	const context = await browser.newContext({ reducedMotion: 'reduce' });
+test('under reduced motion nothing runs, and a card turns at once', async ({ browser, skin }) => {
+	const context = await newSkinContext(browser, skin, { reducedMotion: 'reduce' });
 	const page = await context.newPage();
 	await page.goto('/');
 	await page.waitForTimeout(300);
@@ -97,7 +102,8 @@ test('under reduced motion nothing runs, and a card turns at once', async ({ bro
 		transform: getComputedStyle(el).transform,
 	}));
 	expect(flip.duration).toBe('0s');
-	expect(flip.transform).not.toBe('none');
+	// A swapping skin never turns: its flip has no transform, in motion or out of it.
+	if (skinMeta(skin).flip !== 'swap') expect(flip.transform).not.toBe('none');
 	await context.close();
 });
 
@@ -135,8 +141,8 @@ test('without JavaScript every back and its links are on the page', async ({ bro
 	await context.close();
 });
 
-test('375px: no sideways scroll, one column', async ({ browser }) => {
-	const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+test('375px: no sideways scroll, one column', async ({ browser, skin }) => {
+	const context = await newSkinContext(browser, skin, { viewport: { width: 375, height: 812 } });
 	const page = await context.newPage();
 	await page.goto('/');
 	await page.waitForTimeout(900);

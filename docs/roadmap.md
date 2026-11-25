@@ -394,6 +394,10 @@ break-word` from the reset is right for prose and splits a word in half at displ
   undefined custom property is not a CSS error; the declaration is silently dropped. `--s-10` and
   `--s-5` were both in the new detail page and neither is in the scale.
 
+- **Skins infrastructure (2026-11-25).** The switch, the folder contract, the markup hooks, the
+  budgets and the test loops are in. A skin is one folder under `src/skins/` plus a font; the six
+  skins need no edit here or to any shared file. How: `docs/card-system.md`, "Adding a skin".
+
 **Remaining:**
 
 - Contact section design. It is the one section that has had no design attention.

@@ -1,7 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import { pigmentStyle } from '@lib/palette';
-import type { Card } from '@lib/deck';
+import { kindOf, deckNo, type Card } from '@lib/deck';
 import Links from './Links.astro';
 
 /**
@@ -29,9 +28,22 @@ interface Props {
 	tearable?: boolean;
 	/** Above the fold: loaded eagerly and at high priority. */
 	eager?: boolean;
+	/** How many cards the deck holds, for the "03 of 17" a skin may print. */
+	total?: number;
+	/** The player card only: every card's number and title, for a skin that prints the deck's index. */
+	deckIndex?: { no: string; title: string }[] | undefined;
 }
 
-const { card, index, level = 2, flippable = true, tearable = false, eager = false } = Astro.props;
+const {
+	card,
+	index,
+	level = 2,
+	flippable = true,
+	tearable = false,
+	eager = false,
+	total,
+	deckIndex,
+} = Astro.props;
 const Title: 'h1' | 'h2' = level === 1 ? 'h1' : 'h2';
 
 // A card's lean on the table: deterministic, so a rebuild never reshuffles it.
@@ -39,26 +51,33 @@ const ROT = [-1.6, 1.2, -0.8, 1.8, -1.4, 0.9, 1.5, -1.1, 0.7, -1.9, 1.3];
 const OX = [0, 10, -8, 6, -12, 4, 12, -6, 8, -10, 0];
 const OY = [0, -6, 8, -4, 6, -8, 4, 10, -6, 4, 0];
 const at = (a: number[]): number => a[index % a.length] ?? 0;
-const lean = `--rot:${at(ROT)}deg;--ox:${at(OX)}px;--oy:${at(OY)}px`;
+// --fam and --pos (from 0) place the card in its family, for a skin that
+// colours or offsets by family ("B3" is --fam:1 --pos:2).
+const fam = card.family.code.charCodeAt(0) - 65;
+const pos = Number(card.family.code.slice(1)) - 1;
+const lean = `--rot:${at(ROT)}deg;--ox:${at(OX)}px;--oy:${at(OY)}px;--fam:${fam};--pos:${pos}`;
 
 // Type is sized in the card's own unit (cqw) from the length of the title, so
 // a long name shrinks to fit rather than wrapping out of its card.
 const fit = (len: number, max: number, room: number): number =>
 	Math.min(max, room / (Math.max(len, 1) * 0.46));
-const size = (cqw: number): string => `font-size:${cqw.toFixed(1)}cqw`;
+// --title-size is the skin's lever: a skin sets it on the card (or a title) and every
+// title follows; unset, the title is the size the format was drawn at.
+const size = (cqw: number): string => `font-size:var(--title-size,${cqw.toFixed(1)}cqw)`;
 
-const AR = {
-	sleeve: '1 / 1',
-	tape: '3 / 2',
-	listing: '5 / 4',
-	cast: '1 / 1',
-	polaroid: '4 / 5',
-	ticket: '4 / 3',
-	player: '5 / 7',
-	slide: '1 / 1',
-	liner: '5 / 3',
-	article: '4 / 5',
-} as const;
+// The format badge's words: what the object is.
+const BADGE: Record<Card['kind'], string> = {
+	sleeve: 'Record',
+	tape: 'Cassette',
+	listing: 'Listing',
+	cast: 'Cast',
+	polaroid: 'Polaroid',
+	ticket: 'Ticket',
+	player: 'Player',
+	slide: 'Slide',
+	liner: 'Liner notes',
+	article: 'Clipping',
+};
 
 const loading = eager ? 'eager' : 'lazy';
 const priority = eager ? 'high' : 'auto';
@@ -71,10 +90,23 @@ const longest = (s: string): number => Math.max(...s.split(/\s+/).map((w) => w.l
 const mailto = (href: string): string => href.replace(/^mailto:/, '');
 ---
 
+{/*
+	The hooks a skin styles by (docs/card-system.md, "Adding a skin"). The
+	footprint (--ar) and the pigment (--field, --on-field) are not set here:
+	the base block in <head> and each skin's sheet set them from these
+	attributes, so a skin can change them. Anything marked `sk` is a skin's
+	own markup: aria-hidden, and display:none until a skin shows it.
+*/}
 <div
 	class={`slot ${card.kind}${tearable ? ' tearable' : ''}`}
 	data-card={card.id}
-	style={`--ar:${card.kind === 'ticket' && !tearable ? '5 / 2' : AR[card.kind]};${pigmentStyle(card.pigment)};${lean}`}
+	data-format={card.kind}
+	data-kind={kindOf(card)}
+	data-pigment={card.pigment}
+	data-family={card.family.code}
+	data-no={deckNo(index)}
+	data-total={total ? String(total).padStart(2, '0') : undefined}
+	style={lean}
 >
 	<div class="shadow" aria-hidden="true"></div>
 
@@ -86,7 +118,7 @@ const mailto = (href: string): string => href.replace(/^mailto:/, '');
 
 	<div class="tilt">
 		<div class="flip">
-			<div class="card front">
+			<div class="card front" data-face="front">
 				{card.kind === 'sleeve' && (
 					<>
 						<div class="meta">
@@ -473,6 +505,46 @@ const mailto = (href: string): string => href.replace(/^mailto:/, '');
 					</>
 				)}
 
+				{/* Skin-only markup: one decorative overlay, and the plate a skin may reveal. */}
+				<i class="sk sk-fx" aria-hidden="true" />
+				<div class="sk sk-plate" aria-hidden="true">
+					<span class="sk-badge">{BADGE[card.kind]}</span>
+					<span class="sk-no">{deckNo(index)}</span>
+					{total && <span class="sk-of">{String(total).padStart(2, '0')}</span>}
+					{card.fields.period && <span class="sk-period">{card.fields.period}</span>}
+					{card.fields.role && <span class="sk-role">{card.fields.role}</span>}
+					{card.fields.platform && <span class="sk-platform">{card.fields.platform}</span>}
+					{card.fields.client && <span class="sk-client">{card.fields.client}</span>}
+					{card.fields.credit && <span class="sk-credit">{card.fields.credit}</span>}
+					<span class="sk-title">{'title' in card ? card.title : card.name}</span>
+					{card.fields.summary && <span class="sk-summary">{card.fields.summary}</span>}
+					{card.fields.from && <span class="sk-from">{card.fields.from}</span>}
+					{card.fields.to && <span class="sk-to">{card.fields.to}</span>}
+					{card.fields.stack && (
+						<ul class="sk-stack">
+							{card.fields.stack.map((t) => (
+								<li>{t}</li>
+							))}
+						</ul>
+					)}
+					<span class="sk-family-code">{card.family.code}</span>
+					<span class="sk-family">{card.family.name}</span>
+					<ol class="sk-siblings">
+						{card.family.siblings.map((s) => (
+							<li data-code={s.code}>{s.title}</li>
+						))}
+					</ol>
+				</div>
+				{deckIndex && (
+					<ol class="sk sk-index" aria-hidden="true">
+						{deckIndex.map((d) => (
+							<li data-no={d.no} data-current={d.no === deckNo(index) ? '' : undefined}>
+								<span>{d.no}</span> {d.title}
+							</li>
+						))}
+					</ol>
+				)}
+
 				{flippable && (
 					<button class="turn" type="button" aria-pressed="false">
 						<span class="visually-hidden">Turn over: {label}</span>
@@ -482,7 +554,7 @@ const mailto = (href: string): string => href.replace(/^mailto:/, '');
 			</div>
 
 			{flippable && (
-				<div class="card back">
+				<div class="card back" data-face="back">
 					<div class="bh meta">
 						<button class="turn-back" type="button">
 							Turn back<span class="visually-hidden">: {label}</span>

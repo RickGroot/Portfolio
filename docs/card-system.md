@@ -8,13 +8,14 @@ turns; the page prints no instruction. Decided by Rick, 2026-11-23, layout "A, t
 
 ## Tokens
 
-- **Ground:** light paper only. No dark theme, no switch.
-- **Palette** (`src/lib/palette.ts`, the one source): paper, card, ink, and five pigments: yellow,
+- **Ground:** light paper is the default ground (vamp), not the only one: a skin may set its own table
+  ground (`docs/card-system.md`, "Adding a skin"). No dark theme, no OS-driven switch.
+- **Palette** (`src/skins/<name>/palette.json`, one per skin; vamp's is typed in `src/lib/palette.ts`): paper, card, ink, and five pigments: yellow,
   orange, red, blue, green. Emitted as custom properties on `<html>`. No hex in CSS; tints are
   `color-mix` on these.
 - **Pigment:** each card sets `--field` and `--on-field`. `solve()` picks ink or card paper, whichever
   has the better contrast, and **throws below 4.5:1**, so a bad pigment stops the build.
-  `tests/a11y/palette.spec.ts` also pins `manifest.webmanifest` to the palette.
+  The solving runs per skin and pigment (`scripts/skins.mjs`) and the failure names both. `tests/a11y/palette.spec.ts` loops over every skin and pins `manifest.webmanifest` to vamp.
 - **Shape:** radius 0 (only records, reels and dots are round), one 2px ink rule, a hard 6px offset
   shadow on its own element that never flips, paper grain.
 - **Type:** Archivo (wide-condensed 900, capitals) for titles, sized in `cqw` so a title fits its card;
@@ -187,3 +188,136 @@ Nothing interactive is nested in anything interactive.
 Add the content (see `docs/content-guide.md`), pick a `format` and `pigment`, run `pnpm build`. A
 new format means a front and a back in `Card.astro`, art in `formats.css`, an aspect ratio in the `AR`
 map and a width in `formats.css`.
+
+## Adding a skin
+
+A skin is a folder, a font and nothing else. Everything is discovered from `src/skins/*`: the
+registry, the `<head>` entry, the switcher chip and its order, the custom-property block, the contrast
+solving, the test loops and the asset budgets. **Adding one edits no shared file.** Vamp is the
+current look and the default; it lives in the base cascade and is never switched off.
+
+### How it works
+
+- `<html data-skin="NAME">`, default `vamp`. The inline bootstrap in `BaseLayout.astro` reads
+  `localStorage.skin` (in try/catch), checks it against the build's `<link rel="x-skin">` entries and,
+  if it is a skin, sets `data-skin` and adds the sheet. Its bytes do not depend on skin names or
+  hashes, so the CSP hash in `firebase.json` does not change when a skin is added. `html.skin-pending`
+  holds the body hidden until the sheet loads, errors or 3 s pass, so vamp never flashes; on failure
+  the page falls back to vamp.
+- A non-default skin's CSS is one same-origin sheet, `/skins/NAME.<hash>.css`, served `immutable`
+  (`firebase.json`), carrying the skin's palette block, its solved pigments and your stylesheets.
+- The switcher is a radiogroup in `.bar` (`aria-label="Skin"`, 44px chips). It stores the choice, sets
+  `data-skin`, loads the sheet, waits for `document.fonts.ready` and re-runs `fit()`. It is not
+  rendered while vamp is the only skin. Only the active skin's sheet stays enabled (`link[data-skin-sheet]`
+  `.disabled`), so a switch and back leaves the page as a fresh visit; a test asserts it.
+- `--ar-narrow`: a skin's `meta.ar` ratio for a format also becomes `--ar-narrow`, which the phone rules
+  read before their own fallback, so the skin owns the phone ratios too.
+- The manifest, favicon and `theme-color` stay pinned to vamp.
+
+### The folder: `src/skins/<name>/`
+
+| File           | What it holds                                                                                                                                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palette.json` | `paper`, `card`, `ink`, `yellow`, `orange`, `red`, `blue`, `green` as lowercase `#rrggbb`, plus optional `ground`, `focus`, `chip-bg`, `chip-ink`, `chip-on-bg`, `chip-on-ink`, `bar-ink` (gated, see below) and any extra names you want as `--name` |
+| `meta.json`    | `label` (1 to 12 chars), `order`, `fonts` (file names under `/fonts/`), `flip`, `pointer`, `drag`, optional `ar` and `w` overrides per format (or `*`)                                                                                                |
+| `*.css`        | one or more sheets; **every rule scoped `html[data-skin=NAME]`**                                                                                                                                                                                      |
+| `README.md`    | what the skin is and what is unusual about it                                                                                                                                                                                                         |
+| _(font)_       | `public/fonts/<new-name>.woff2` plus its OFL licence; a changed font gets a new name, never an overwrite                                                                                                                                              |
+| _(test)_       | optional `tests/skins/<name>.spec.ts`, picked up automatically                                                                                                                                                                                        |
+
+`meta.json`: `flip` is `rotate` (default), `swap` (faces trade places, no turn) or `left-hinge`;
+`pointer: true` turns on the pointer hook; `drag: false` makes a press only turn the card.
+
+A malformed folder fails the build with the folder and the reason (`scripts/skins.mjs`):
+
+- **Folder.** The name matches `^[a-z][a-z0-9-]{1,23}$`. It holds only `palette.json`, `meta.json`,
+  `README.md` and `.css` files: no sub-folders, no images, no scripts. A skin other than the default
+  needs a `README.md` and at least one `.css`.
+- **`meta.json`.** Only the keys in the table. `order` is a whole number, **unique across skins**
+  (0 is vamp; the fixtures use 99 and 100): it is the switcher order. `fonts` are lowercase
+  `*.woff2` names that exist in `public/fonts`; every one is used by an `@font-face` of this skin and
+  by no other skin. `ar` keys are a format name or `ticket-static`, `w` keys a format name or `*`;
+  the values are a plain CSS ratio or length.
+- **CSS.** Every selector starts `html[data-skin=NAME]`. The only at-rules are `@media`, `@supports`,
+  `@container`, `@layer`, `@font-face`, `@property` and `@keyframes`. `@keyframes` and `@font-face`
+  families are named `NAME-...` and `@property` `--NAME-...`, so skins cannot collide. No `@import`,
+  no third-party or protocol-relative `url()`, no `url()` outside `/fonts/` (or `data:`), no
+  `requestAnimationFrame`.
+- **Colours.** `--paper`, `--card`, `--ink`, `--ground`, `--focus`, `--chip-bg`, `--chip-ink`,
+  `--chip-on-bg`, `--chip-on-ink` and `--bar-ink` may not be set in CSS: they come from
+  `palette.json`, where the build can check them. Do not set a pigment (`--yellow` ...) in CSS either;
+  it would skip the contrast solve. The build fails below 4.5:1 for any pigment, naming the skin and
+  the pair.
+
+**Gated colours** (`checkTokens` in `scripts/skins.mjs`, run at build and in `tests/a11y/palette.spec.ts`):
+`focus` (default `blue`) needs 3:1 on the ground and on `card`; `chip-ink` on `chip-bg`, `chip-on-ink` on
+`chip-on-bg` and `bar-ink` on the ground need 4.5:1. The ground is `palette.ground`, else `paper`.
+`palette.ground` is also what the bootstrap paints under the held page, so a skin that moves `--paper`
+does not flash vamp's colour. Set these colours in `palette.json`, not in CSS, or the gate cannot see them.
+
+### Tokens a skin may set
+
+Each has a fallback, so a skin that sets none renders as vamp. Set them under `html[data-skin=NAME]`
+(or on a format): `--ar`, `--w`, `--radius`, `--rule`, `--drop` (shadow offset), `--shadow-filter`
+(blur), `--tilt` (degrees of lean toward a mouse, default 14), `--title-size` (set on a card or a title: replaces the fitted `cqw` size of every title),
+`--flip-time`, `--flip-origin`, `--flip-from` and `--flip-to` (a skin's `flip` sets these; the
+`left-hinge` flip is `--flip-origin:0 50%`, `--flip-from:translateX(0) rotateY(0deg)`,
+`--flip-to:translateX(100%) rotateY(-180deg)`, so the back lands inside its slot, not one width to the
+left; both values use the same functions so they interpolate pairwise). `--ar` and `--w` are better set
+through `meta.ar` and `meta.w`, which also give the phone ratio (`--ar-narrow`). A card sets `--field`
+and `--on-field` from `data-pigment`; style with those and the palette properties, never a hex.
+Colours are not tokens: they are `palette.json` (see "Colours" above).
+
+### Hooks in the markup
+
+On each card: `data-format`, `data-kind`, `data-pigment`, `data-family` (code), `data-no` and
+`data-total` (zero-padded), and on the slot the inline `--fam` and `--pos` (0-based family and position
+in it: "B3" is `--fam:1; --pos:2`). Each face is `.card[data-face=front|back]`. Skin-only markup: **one convention**, an element with class `sk`,
+`aria-hidden="true"`, and `display:none` in `src/styles/skins.css`; a skin shows it with
+`html[data-skin=NAME] .sk-...`. Present: `.sk-fx` (empty decorative overlay), `.sk-plate` with
+`.sk-badge`, `.sk-no`, `.sk-of`, the published fields (`.sk-period`, `.sk-role`, `.sk-platform`,
+`.sk-client`, `.sk-credit`, `.sk-summary`, `.sk-from`, `.sk-to`), `.sk-title`, `ul.sk-stack li`,
+`.sk-family-code`, `.sk-family`, `ol.sk-siblings li` (the other three titles, each with `data-code`, e.g. `A1`), and `ol.sk-index li`
+(the deck index, on the player card; each `li` has `data-no`, and `data-current` on the card's own). Do not put anything a reader needs in them.
+
+**Pointer hook.** With `pointer: true`, the hovered card (and only it) gets `--px` and `--py`
+(0 to 100, percent of the card), set on pointer move and removed on leave. Never under reduced motion
+or for touch, and no rAF. Use it for a sheen or a foil.
+
+**Families** are in `src/content/families.yaml` (provisional): every card is in one family and a
+family is four cards, or the build fails. The file is shared by every skin; a skin reads the hooks and
+does not edit it.
+
+### What a skin does not touch
+
+A skin adds `src/skins/<name>/`, its font and licence in `public/fonts/`, and optionally
+`tests/skins/<name>.spec.ts`. It edits nothing else: not `Card.astro`, `table.ts`, `skin.ts`,
+`deck.ts`, `BaseLayout.astro`, `src/styles/*` (`skins.css` included), `families.yaml`, the content,
+`scripts/*`, `firebase.json`, the shared specs or the fixtures. `.astro/`, `dist/` and `dist-test/`
+are generated and ignored. If a skin cannot be built without a shared change (a missing hook, a
+budget), stop and raise it: that change is made once, on the setup, not in a skin's commit.
+
+One skin is one commit. The orders are handed out so parallel skins do not collide: foil 1,
+teletekst 2, leadsheet 3, kwartet 4, blueprint 5, catalogue 6.
+
+### Adding one, in order
+
+1. Create `src/skins/<name>/` with `palette.json`, `meta.json`, `README.md` and your `.css`.
+2. Add the font as a new file under `public/fonts/` with its `OFL*` licence and list it in `meta.fonts`.
+3. `pnpm typecheck && pnpm build && pnpm test`. Every per-skin spec (axe, scrollbars, backs, drag,
+   remote, keyboard flip, reduced motion) now runs on your skin.
+4. Add `tests/skins/<name>.spec.ts` for what is yours alone.
+
+### Budgets
+
+Fonts: 80 KB total = the default fonts (about 66.3 KB) plus the largest single skin's fonts (a visitor
+loads one), so each skin may bring about 13.7 KB; `check-assets` prints the headroom. Each skin sheet:
+8 KB gzip. HTML 25 KB gzip, CSS 20 KB gzip. Initial JS 20 KB, total JS 45 KB, as before. `check-assets` scans
+`dist/skins` for rAF, the blocklist and third-party origins.
+
+### The fixture
+
+`pnpm test` builds a second site, `dist-test` (`scripts/build-test.mjs`, served on port 4391), with
+`SKIN_FIXTURE=1`, which adds `tests/fixtures/skins/fixture` (order 99: swap flip, pointer hook, no drag,
+`--tilt` 6) and `fixture-hinge` (order 100: left-hinge flip, `hinge.css`) so the switch and every per-skin spec run on a
+non-default skin before a real one exists. `pnpm build` never contains it; a spec asserts that.

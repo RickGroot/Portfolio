@@ -1,0 +1,32 @@
+# Families: the deck is dealt as sets of four, like a card game. A card's
+# family is where its code comes from (A1 to A4 in Apps, C1 to C4 in Craft...)
+# and what a skin prints on it. Plain markup hooks until a skin shows them.
+#
+# PROVISIONAL: this split is a first guess, not a decision about the site.
+# Move a card by changing `cards`; the order inside a family is the number
+# (nlziet is A1). The build fails if a card is in no family, in two, if an id
+# is unknown, or if a family is not FAMILY_SIZE cards (src/lib/deck.ts, one
+# constant, easy to relax). `nhnieuws` is a draft and is not in any family.
+#
+# The ids are the file names in src/content/work and slides, the ids in
+# articles.yaml and player.yaml, and `how-i-work`, `contact` and `rick`.
+
+- id: apps
+  code: A
+  name: Apps
+  cards: [nlziet, kijk, nos, streamz-vtm-go]
+
+- id: craft
+  code: C
+  name: Craft
+  cards: [chromecast, vamp, sleeve, how-i-work]
+
+- id: words
+  code: W
+  name: Words
+  cards: [tv-still-the-center, tv-apps-are-not-web-apps, seamless-cast-session, contact]
+
+- id: me
+  code: M
+  name: Me
+  cards: [rick, trumpet, prague, lighthouse]

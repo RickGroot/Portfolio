@@ -515,7 +515,7 @@
 }
 
 .ticket button.stub:focus-visible {
-	outline: 3px solid var(--blue);
+	outline: 3px solid var(--focus, var(--blue));
 	outline-offset: 4px;
 }
 

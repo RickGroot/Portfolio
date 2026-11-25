@@ -15,6 +15,10 @@ export default defineConfig({
 	trailingSlash: 'never',
 	build: { format: 'file', inlineStylesheets: 'auto' },
 
+	// The test build (pnpm build:test) adds the fixture skin and goes to its own
+	// folder, so the real dist/ can never contain it.
+	outDir: process.env.SKIN_FIXTURE === '1' ? 'dist-test' : 'dist',
+
 	// The 404 and any /design/* prototype stay out of the sitemap.
 	integrations: [
 		sitemap({ filter: (page) => !page.includes('/404') && !page.includes('/design/') }),

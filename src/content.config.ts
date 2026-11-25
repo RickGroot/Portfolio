@@ -98,6 +98,8 @@ const work = defineCollection({
 					.max(6)
 					.optional(),
 				blurb: z.string().min(1).max(320).optional(),
+				/** The platform it ran on ("Smart TV"), for a skin that prints it. Only what is true: absent when unknown. */
+				platform: z.string().min(1).max(24).optional(),
 				note: z.string().min(1).max(160).optional(),
 
 				links: z
@@ -244,4 +246,21 @@ const player = defineCollection({
 	}),
 });
 
-export const collections = { work, practice, slides, articles, player };
+/**
+ * Families: the deck dealt as sets of four (see src/content/families.yaml,
+ * whose split is provisional). Only the shape is checked here; that every card
+ * is in exactly one family and that a family is four cards is checked against
+ * the real deck in src/lib/deck.ts.
+ */
+const families = defineCollection({
+	loader: file('./src/content/families.yaml'),
+	schema: z.object({
+		/** One capital letter: the "A" in A1. */
+		code: z.string().regex(/^[A-Z]$/, 'A family code is one capital letter.'),
+		name: z.string().min(1).max(12),
+		/** Card ids, in order: the position is the number. */
+		cards: z.array(z.string().min(1)).min(1),
+	}),
+});
+
+export const collections = { work, practice, slides, articles, player, families };

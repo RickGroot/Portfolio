@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/skins';
 
 /**
  * A back has a fixed height and must not scroll; only the liner does. Body

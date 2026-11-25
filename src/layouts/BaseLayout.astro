@@ -1,7 +1,8 @@
 ---
 import BaseHead from '@components/BaseHead.astro';
 import { site, type ShareImage } from '@lib/site';
-import { PALETTE, paletteStyle } from '@lib/palette';
+import { PALETTE } from '@lib/palette';
+import { baseCss, loadSkins, nonDefault, skinEntry } from '../../scripts/skins.mjs';
 
 // The ONE place global.css is imported. See CLAUDE.md.
 import '@styles/global.css';
@@ -16,10 +17,16 @@ interface Props {
 }
 
 const { title, description = site.description, ogImage, jsonLd, noindex } = Astro.props;
+
+// Every skin comes from src/skins/*: nothing here names one. The default's
+// palette is inline (it is the base cascade); the others are only a <link>
+// the bootstrap may fetch.
+const skins = loadSkins();
+const others = nonDefault(skins).map(skinEntry);
 ---
 
 <!doctype html>
-<html lang={site.locale} style={paletteStyle()}>
+<html lang={site.locale} data-skin="vamp">
 	<head>
 		<BaseHead
 			title={title}
@@ -29,6 +36,21 @@ const { title, description = site.description, ogImage, jsonLd, noindex } = Astr
 			noindex={noindex}
 			themeColor={PALETTE.paper}
 		/>
+		{/* The default skin: palette, solved pigments, aspect ratios. Part of the base cascade. */}
+		<style is:inline set:html={baseCss(skins)}></style>
+		{/* The other skins. rel="x-skin" is not a stylesheet: nothing is fetched until one is chosen. */}
+		{others.map((s) => (
+			<link
+				rel="x-skin"
+				data-skin={s.name}
+				data-label={s.label}
+				href={s.href}
+				data-ground={s.ground}
+				data-pointer={s.pointer ? '1' : undefined}
+				data-drag={s.drag ? '1' : undefined}
+				data-flip={s.flip}
+			/>
+		))}
 		{/* `js`: the cards can turn (without it, CSS lays each back out under its */}
 		{/* front). `still`: the visitor paused the motion on an earlier visit. */}
 		{/* The deal: hide the cards until the script has laid them out, unless */}
@@ -39,6 +61,47 @@ const { title, description = site.description, ogImage, jsonLd, noindex } = Astr
 			root.classList.add('js');
 			try {
 				if (localStorage.getItem('still') === '1') root.classList.add('still');
+			} catch (e) {}
+			// A skin chosen on an earlier visit. The head names every skin in a
+			// <link rel="x-skin">; one that is not there (or a value nobody wrote)
+			// leaves the default. The page is held (skin-pending) on the skin's own
+			// ground until its sheet arrives, so the default is never painted first;
+			// a sheet that fails or is late (3s) puts the default back.
+			try {
+				var want = localStorage.getItem('skin');
+				var entry = null;
+				var named = document.querySelectorAll('link[rel=x-skin]');
+				for (var i = 0; i < named.length; i++)
+					if (named[i].getAttribute('data-skin') === want) entry = named[i];
+				if (entry) {
+					var sheet = document.createElement('link');
+					var settle = function (ok) {
+						if (sheet.settled) return;
+						sheet.settled = true;
+						if (!ok) {
+							root.setAttribute('data-skin', 'vamp');
+							sheet.remove();
+						}
+						root.classList.remove('skin-pending');
+						root.style.removeProperty('background-color');
+					};
+					root.setAttribute('data-skin', want);
+					root.classList.add('skin-pending');
+					root.style.backgroundColor = entry.getAttribute('data-ground');
+					sheet.rel = 'stylesheet';
+					sheet.setAttribute('data-skin-sheet', '');
+					sheet.onload = function () {
+						settle(true);
+					};
+					sheet.onerror = function () {
+						settle(false);
+					};
+					sheet.href = entry.getAttribute('href');
+					document.head.appendChild(sheet);
+					setTimeout(function () {
+						settle(false);
+					}, 3000);
+				}
 			} catch (e) {}
 			if (
 				!root.classList.contains('still') &&

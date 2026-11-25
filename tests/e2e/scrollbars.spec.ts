@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/skins';
 
 /**
  * With a classic scrollbar, as in Chrome on Windows. Playwright hides

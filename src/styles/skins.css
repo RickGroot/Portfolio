@@ -1,0 +1,51 @@
+/*
+ * What every skin shares: the switcher, and the rules that keep skin-only
+ * markup and the loading state out of the default look. A skin's own rules are
+ * in src/skins/<name>/*.css, scoped html[data-skin=NAME]; docs/card-system.md,
+ * "Adding a skin".
+ */
+
+/*
+ * Skin-only markup (Card.astro: .sk-plate, .sk-fx, .sk-index) is hidden here
+ * and aria-hidden in the markup, so it is neither seen nor read until a skin
+ * shows it with html[data-skin=NAME] .sk-... (specificity beats this).
+ */
+.sk {
+	display: none;
+}
+
+/*
+ * A stored skin is still loading (the bootstrap in BaseLayout): hold the page,
+ * so the default look is never shown first. The bootstrap lets go on load,
+ * on error and after three seconds.
+ */
+html.skin-pending body {
+	visibility: hidden;
+}
+
+/* The switcher: a radio group of chips in .bar. Without the script it does nothing, so it is not there. */
+.skins {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	max-width: 100%;
+}
+
+html:not(.js) .skins {
+	display: none;
+}
+
+.skin-chip {
+	min-height: 44px;
+	min-width: 44px;
+	padding-inline: 10px;
+}
+
+.skin-chip[aria-checked='true'] {
+	background: var(--chip-on-bg, var(--ink));
+	color: var(--chip-on-ink, var(--paper));
+}
+
+.still .skin-chip {
+	transition: none;
+}

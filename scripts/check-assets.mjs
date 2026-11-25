@@ -14,8 +14,9 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname, basename } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { userInfo } from 'node:os';
+import { loadSkins } from './skins.mjs';
 
-const DIST = 'dist';
+const DIST = process.env.CHECK_DIST ?? 'dist';
 const WARN_ONLY = process.argv.includes('--warn-only');
 const AS_JSON = process.argv.includes('--json');
 
@@ -26,9 +27,14 @@ const LIMITS = {
 	htmlGzip: 25 * 1024,
 	cssGzip: 20 * 1024,
 	jsGzipTotal: 45 * 1024,
-	// Back to 80 KB: Archivo is a static 900 / 62% instance (12 KB) rather than
-	// the 88 KB variable file. Four files, ~68 KB, each preloaded or loaded on use.
+	// 80 KB is what the default look may weigh, and a visitor on a skin pays for
+	// the default fonts plus that skin's own: the budget is the default fonts plus
+	// the LARGEST single skin's fonts, never the sum of all skins. (Archivo is a
+	// static 900 / 62% instance, 12 KB, not the 88 KB variable file.)
 	fontsTotal: 80 * 1024,
+	// One skin's stylesheet (palette block, overrides, its own rules), gzip. Proposed
+	// at 8 KB: the whole default CSS is under 20 KB, and a skin replaces, not adds.
+	skinCssGzip: 8 * 1024,
 };
 
 const IMAGE = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']);
@@ -38,6 +44,8 @@ const failures = [];
 const warnings = [];
 const fail = (msg) => failures.push(msg);
 const warn = (msg) => warnings.push(msg);
+const notes = [];
+const note = (msg) => notes.push(msg);
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 
 function walk(dir, acc = []) {
@@ -98,10 +106,19 @@ for (const route of routes) {
 	if (g > LIMITS.htmlGzip) fail(`${route} HTML is ${kb(g)} gzip (limit ${kb(LIMITS.htmlGzip)})`);
 }
 
+// The default budget is the CSS every visitor gets. A skin's sheet loads only on
+// choice and has its own budget, below.
+const SKIN_SHEET = /[\\/]skins[\\/][^\\/]+\.css$/;
 const cssTotal = distFiles
-	.filter((f) => f.endsWith('.css'))
+	.filter((f) => f.endsWith('.css') && !SKIN_SHEET.test(f))
 	.reduce((s, f) => s + gzipSync(readFileSync(f), { level: 9 }).length, 0);
 if (cssTotal > LIMITS.cssGzip) fail(`CSS is ${kb(cssTotal)} gzip (limit ${kb(LIMITS.cssGzip)})`);
+
+for (const f of distFiles.filter((f) => SKIN_SHEET.test(f))) {
+	const g = gzipSync(readFileSync(f), { level: 9 }).length;
+	if (g > LIMITS.skinCssGzip) fail(`${f} is ${kb(g)} gzip (skin limit ${kb(LIMITS.skinCssGzip)})`);
+	else note(`${basename(f)} ${kb(g)} gzip of ${kb(LIMITS.skinCssGzip)}`);
+}
 
 // External JS plus anything inlined into the HTML -- an inline script is still
 // JavaScript the visitor pays for. A JSON-LD block is not: it is data, and
@@ -170,7 +187,8 @@ for (const f of distFiles.filter((f) => /\.(js|css|html)$/.test(f))) {
 		fail(`${f} leaks the build machine's username`);
 	// The rAF ban in eslint.config.js cannot see a <script> in an .astro file:
 	// eslint-plugin-astro extracts no script blocks under Astro 7. The build can.
-	if (!f.endsWith('.css') && s.includes('requestAnimationFrame'))
+	// A skin sheet is CSS but is checked too: dist/skins is where a script would hide.
+	if ((!f.endsWith('.css') || SKIN_SHEET.test(f)) && s.includes('requestAnimationFrame'))
 		fail(`${f} calls requestAnimationFrame (CLAUDE.md: no rAF)`);
 }
 
@@ -261,16 +279,34 @@ if (existsSync(fontDir)) {
 	 * over on 13 KB of text no page ever requests. Their presence is still
 	 * checked, below.
 	 */
+	// Which skin owns which font file (src/skins/<name>/meta.json, discovered).
+	const owner = new Map();
+	for (const sk of loadSkins({ fixture: false })) for (const f of sk.fonts) owner.set(f, sk.name);
 	let total = 0;
+	const perSkin = new Map();
 	for (const f of fonts) {
 		const p = join(fontDir, f);
 		if (f.endsWith('.woff2')) {
-			total += statSync(p).size;
+			const size = statSync(p).size;
+			const skin = owner.get(f);
+			if (skin) perSkin.set(skin, (perSkin.get(skin) ?? 0) + size);
+			else total += size;
 			const magic = readFileSync(p).subarray(0, 4).toString('latin1');
 			if (magic !== 'wOF2') fail(`${p} is not a valid WOFF2`);
 		}
 	}
-	if (total > LIMITS.fontsTotal) fail(`fonts total ${kb(total)} (limit ${kb(LIMITS.fontsTotal)})`);
+	// A visitor pays for the default fonts plus ONE skin's: so each skin is measured on its
+	// own against what the default leaves, and the headroom is printed for the next one.
+	const room = LIMITS.fontsTotal - total;
+	for (const [name, size] of perSkin) {
+		if (size > room)
+			fail(
+				`skin "${name}" fonts are ${kb(size)}; the default fonts (${kb(total)}) leave ${kb(room)} ` +
+					`of the ${kb(LIMITS.fontsTotal)} budget for one skin`,
+			);
+		else note(`skin "${name}" fonts ${kb(size)} of ${kb(room)} (${kb(room - size)} headroom)`);
+	}
+	if (perSkin.size === 0) note(`no skin brings a font; each may use ${kb(room)}`);
 	// Redistributing an OFL font without its licence is a real obligation.
 	if (!fonts.some((f) => /^OFL/i.test(f))) fail('fonts ship without a licence file');
 }
@@ -299,11 +335,12 @@ if (existsSync(fontDir)) {
 	// `setProperty('--x', ...)` from the interaction scripts.
 	for (const m of blob.matchAll(/setProperty\(\s*['"`](--[a-zA-Z][\w-]*)/g)) defined.add(m[1]);
 
-	// The palette is emitted as custom properties by src/lib/palette.ts.
-	for (const m of readFileSync('src/lib/palette.ts', 'utf8')
-		.match(/PALETTE = \{[\s\S]*?\} as const/)[0]
-		.matchAll(/^\s*(\w+):/gm))
-		defined.add(`--${m[1]}`);
+	// A card's pigment: `[data-pigment]` rules generated per skin set these.
+	defined.add('--field');
+	defined.add('--on-field');
+	// Every skin's palette is emitted as custom properties (scripts/skins.mjs).
+	for (const sk of loadSkins({ fixture: false }))
+		for (const name of Object.keys(sk.palette)) defined.add(`--${name}`);
 
 	const missing = new Map();
 	for (const f of sources) {
@@ -343,8 +380,9 @@ if (existsSync(fontDir)) {
 /* ---- report -------------------------------------------------------------- */
 
 if (AS_JSON) {
-	console.log(JSON.stringify({ failures, warnings }, null, 2));
+	console.log(JSON.stringify({ failures, warnings, notes }, null, 2));
 } else {
+	for (const n of notes) console.log(`  INFO  ${n}`);
 	for (const w of warnings) console.log(`  WARN  ${w}`);
 	for (const f of failures) console.log(`  FAIL  ${f}`);
 	console.log(

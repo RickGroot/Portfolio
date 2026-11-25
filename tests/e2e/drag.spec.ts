@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect, skinMeta } from '../helpers/skins';
 
 /**
  * Drag: on a wide screen a mouse can move a card about the table. The click
@@ -25,7 +26,8 @@ async function drag(page: Page, from: { x: number; y: number }, by: { x: number;
 	await page.mouse.up();
 }
 
-test('1366px: a mouse drags a card, and letting go does not turn it', async ({ page }) => {
+test('1366px: a mouse drags a card, and letting go does not turn it', async ({ page, skin }) => {
+	test.skip(!skinMeta(skin).drag, 'this skin does not drag (meta.json)');
 	const { slot, x, y } = await firstCard(page, 1366);
 	const before = await slot.boundingBox();
 	await drag(page, { x, y }, { x: 120, y: 60 });
@@ -40,7 +42,8 @@ test('1366px: a mouse drags a card, and letting go does not turn it', async ({ p
 	expect(after!.y - before!.y).toBeCloseTo(60, -1);
 });
 
-test('1366px: a second drag carries on from where the card was left', async ({ page }) => {
+test('1366px: a second drag carries on from where the card was left', async ({ page, skin }) => {
+	test.skip(!skinMeta(skin).drag, 'this skin does not drag (meta.json)');
 	const { slot, x, y } = await firstCard(page, 1366);
 	await drag(page, { x, y }, { x: 80, y: 0 });
 	await page.waitForTimeout(100); // past the swallowed click
@@ -54,6 +57,17 @@ test('1366px: a press that hardly moves is a click, and turns the card', async (
 	await drag(page, { x, y }, { x: 3, y: 0 });
 	await expect(slot).toHaveClass(/is-flipped/);
 	expect(await slot.evaluate((el) => el.style.getPropertyValue('--dx'))).toBe('');
+});
+
+test('1366px: a skin that does not drag leaves the card where it is, and a press turns it', async ({
+	page,
+	skin,
+}) => {
+	test.skip(skinMeta(skin).drag, 'this skin drags');
+	const { slot, x, y } = await firstCard(page, 1366);
+	await drag(page, { x, y }, { x: 120, y: 60 });
+	expect(await slot.evaluate((el) => el.style.getPropertyValue('--dx'))).toBe('');
+	await expect(slot).toHaveClass(/is-flipped/);
 });
 
 test('375px: a narrow screen does not drag', async ({ page }) => {

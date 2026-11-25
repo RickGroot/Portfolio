@@ -1,0 +1,14 @@
+{
+	"label": "Fixture",
+	"order": 99,
+	"fonts": [],
+	"flip": "swap",
+	"pointer": true,
+	"drag": false,
+	"ar": {
+		"sleeve": "10 / 11"
+	},
+	"w": {
+		"*": "380px"
+	}
+}

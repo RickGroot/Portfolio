@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect } from '../helpers/skins';
 
 /**
  * The remote: arrow keys move focus to the nearest control that way, like a

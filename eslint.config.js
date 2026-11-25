@@ -7,6 +7,8 @@ export default [
 	{
 		ignores: [
 			'dist/',
+			'dist-test/',
+			'.claude/',
 			'.astro/',
 			'node_modules/',
 			'playwright-report/',
@@ -57,8 +59,8 @@ export default [
 	{
 		// Node scripts run outside the browser.
 		...ts.configs.disableTypeChecked,
-		files: ['scripts/**/*.mjs'],
-		languageOptions: { globals: globals.node },
+		files: ['scripts/**/*.mjs', 'astro.config.mjs'],
+		languageOptions: { globals: globals.node, parserOptions: { projectService: false } },
 	},
 
 	{

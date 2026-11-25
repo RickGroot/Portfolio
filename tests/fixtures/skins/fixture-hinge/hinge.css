@@ -1,0 +1,4 @@
+/* Test fixture: a skin that only turns its cards about the left edge. */
+html[data-skin='fixture-hinge'] {
+	--radius: 4px;
+}

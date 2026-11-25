@@ -31,7 +31,9 @@ pnpm dev
 pnpm typecheck                  # astro check -- the gate for .astro files, tsc cannot see them
 pnpm lint                       # eslint + prettier --check
 pnpm build
-pnpm test                       # playwright: e2e + a11y + budgets (excludes @vitals)
+pnpm build:test                 # a second build, dist-test, with the fixture skin (SKIN_FIXTURE=1); pnpm test runs it first
+pnpm test                       # builds dist-test, then playwright: e2e + a11y + budgets, once per skin (excludes @vitals)
+pnpm check:assets               # budgets and scans on dist (run after pnpm build)
 pnpm test:vitals                # LCP/CLS at 4x CPU throttle -- SINGLE worker, see below
 pnpm jazz                       # opt-in easter egg. Never wired to install/build/CI.
 ```
@@ -80,7 +82,7 @@ attributable failure. The trade-off: a local `pnpm build` will not catch type er
   `practice.yaml`. **Zero content in `.ts` files.**
 - **One page, no sub-pages.** A work card's back is its case study. `/work` and `/work/**` are 301s
   to `/` in `firebase.json`; do not recreate those routes.
-- **Every colour comes from `src/lib/palette.ts`.** A card sets `--field` and `--on-field`, solved
+- **Every colour comes from a skin's `palette.json`** (`src/skins/<name>/`; vamp's is also typed in `src/lib/palette.ts`). A card sets `--field` and `--on-field`, solved
   at build time; the build fails below 4.5:1. No hex values in CSS (use `color-mix` on the palette
   properties). Radius 0, one 2px rule, a hard 6px shadow on a separate element that does not flip.
 - **No nested interactive elements.** A card front is covered by one `.turn` button; the back has
@@ -91,9 +93,14 @@ attributable failure. The trade-off: a local `pnpm build` will not catch type er
   server. `astro check` writes that cache, and the dev server keeps serving the old shape from it.
 - **CSS is minified by esbuild, not Lightning CSS** (`astro.config.mjs`). Lightning folds
   `animation-timeline` into the `animation` shorthand, which is invalid, and the browser drops it.
-- **Fonts are budgeted at 80 KB total** (`scripts/check-assets.mjs`). Archivo is a static 900 / 62%
+- **Fonts are budgeted at 80 KB total** (default fonts plus the largest single skin's, `scripts/check-assets.mjs`). Archivo is a static 900 / 62%
   instance (11.8 KB), not the variable file: a new weight or width means cutting a new instance with
   the recipe in `docs/performance.md`, under a new file name.
+
+## Skins
+
+A skin is a folder, `src/skins/<name>/`, plus a font; nothing shared is edited. See `docs/card-system.md`,
+"Adding a skin". `/skins/**` is cached `immutable` (hashed names), like `/fonts/**`.
 
 ## Budgets
 

@@ -3,12 +3,17 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 import Card from '@components/Card.astro';
 import shareCard from '@assets/share/home.png';
 import { socialLinks } from '@lib/social';
-import { getDeck } from '@lib/deck';
+import { getDeck, deckNo } from '@lib/deck';
 import { site } from '@lib/site';
+import { loadSkins } from '../../scripts/skins.mjs';
 
 // The whole site is this deck: every card is one piece of work, or a part of
 // Rick, in the order it lies on the table.
+// Not rendered when the default is the only skin.
+const skins = loadSkins();
 const deck = await getDeck();
+// The player card carries the deck's index, for a skin that prints it.
+const deckIndex = deck.map((c, i) => ({ no: deckNo(i), title: 'title' in c ? c.title : c.name }));
 
 // The link preview: the table itself, rendered once at 1200x630 from the
 // built page and committed. See src/assets/IMAGES.md.
@@ -43,6 +48,21 @@ const person = {
 				</li>
 			))}
 		</ul>
+		{skins.length > 1 && (
+			<div class="skins mono" role="radiogroup" aria-label="Skin">
+				{skins.map((s) => (
+					<button
+						class="skin-chip chip"
+						type="button"
+						role="radio"
+						aria-checked={s.isDefault ? 'true' : 'false'}
+						data-skin-choice={s.name}
+					>
+						{s.label}
+					</button>
+				))}
+			</div>
+		)}
 		<button class="still-toggle chip" type="button" aria-pressed="false">
 			Pause motion
 		</button>
@@ -53,6 +73,8 @@ const person = {
 			<Card
 				card={card}
 				index={i}
+				total={deck.length}
+				deckIndex={card.kind === 'player' ? deckIndex : undefined}
 				level={card.kind === 'player' ? 1 : 2}
 				eager={i < 2}
 				flippable={card.kind !== 'ticket'}

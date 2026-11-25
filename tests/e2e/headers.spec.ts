@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 /**
  * Security headers live in firebase.json, on a `**` block that Firebase merges
@@ -23,6 +23,10 @@ const directive = (name: string) =>
 		?.slice(1) ?? [];
 
 const PREVIEW = !!process.env.PREVIEW_URL;
+// The test build (site plus the fixture skins) is what the suite browses; the real build
+// (`pnpm build`, which is what ships) must carry the same, hash for hash.
+const BUILD = 'dist-test';
+const BUILDS = [BUILD, 'dist'];
 
 test.describe('security headers: the config', () => {
 	test('firebase.json sends the full set on every path', () => {
@@ -74,32 +78,35 @@ test.describe('security headers: the config', () => {
 
 	// The bootstrap script in BaseLayout.astro is allowed by its hash. Change a
 	// byte of it and this fails with the hash to paste into firebase.json.
-	test('every inline script in the build is allowed by its sha256', () => {
-		const pages = readdirSync('dist').filter((f) => f.endsWith('.html'));
-		expect(pages.length).toBeGreaterThan(0);
-		const allowed = directive('script-src');
-		const missing = new Set<string>();
-		let inline = 0;
-		for (const page of pages) {
-			const html = readFileSync(`dist/${page}`, 'utf8');
-			for (const [, attrs = '', body = ''] of html.matchAll(
-				/<script\b([^>]*)>([\s\S]*?)<\/script>/g,
-			)) {
-				// Anchored on whitespace, so `data-src=` is not mistaken for `src=`.
-				if (/(?:^|\s)src=/.test(attrs)) continue;
-				// Data blocks (JSON-LD) are never executed, so CSP ignores them.
-				const type = /(?:^|\s)type="?([^"\s>]+)/.exec(attrs)?.[1];
-				if (type && type !== 'module' && !/javascript/.test(type)) continue;
-				inline++;
-				const hash = `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`;
-				if (!allowed.includes(hash)) missing.add(`${page}: ${hash}`);
+	for (const dir of BUILDS) {
+		test(`every inline script in ${dir} is allowed by its sha256`, () => {
+			expect(existsSync(dir), `run the build that makes ${dir}/ first`).toBe(true);
+			const pages = readdirSync(dir).filter((f) => f.endsWith('.html'));
+			expect(pages.length).toBeGreaterThan(0);
+			const allowed = directive('script-src');
+			const missing = new Set<string>();
+			let inline = 0;
+			for (const page of pages) {
+				const html = readFileSync(`${dir}/${page}`, 'utf8');
+				for (const [, attrs = '', body = ''] of html.matchAll(
+					/<script\b([^>]*)>([\s\S]*?)<\/script>/g,
+				)) {
+					// Anchored on whitespace, so `data-src=` is not mistaken for `src=`.
+					if (/(?:^|\s)src=/.test(attrs)) continue;
+					// Data blocks (JSON-LD) are never executed, so CSP ignores them.
+					const type = /(?:^|\s)type="?([^"\s>]+)/.exec(attrs)?.[1];
+					if (type && type !== 'module' && !/javascript/.test(type)) continue;
+					inline++;
+					const hash = `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`;
+					if (!allowed.includes(hash)) missing.add(`${page}: ${hash}`);
+				}
+				// A hash never covers an event-handler attribute.
+				expect(html, `${page} has an inline event handler`).not.toMatch(/\son[a-z]+=/i);
 			}
-			// A hash never covers an event-handler attribute.
-			expect(html, `${page} has an inline event handler`).not.toMatch(/\son[a-z]+=/i);
-		}
-		expect(inline, 'the bootstrap script went missing').toBeGreaterThan(0);
-		expect([...missing], 'add these to script-src in firebase.json').toEqual([]);
-	});
+			expect(inline, 'the bootstrap script went missing').toBeGreaterThan(0);
+			expect([...missing], 'add these to script-src in firebase.json').toEqual([]);
+		});
+	}
 });
 
 async function watch(page: Page) {

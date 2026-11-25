@@ -1,0 +1,21 @@
+{
+	"label": "Vamp",
+	"order": 0,
+	"fonts": [],
+	"flip": "rotate",
+	"pointer": false,
+	"drag": true,
+	"ar": {
+		"sleeve": "1 / 1",
+		"tape": "3 / 2",
+		"listing": "5 / 4",
+		"cast": "1 / 1",
+		"polaroid": "4 / 5",
+		"ticket": "4 / 3",
+		"ticket-static": "5 / 2",
+		"player": "5 / 7",
+		"slide": "1 / 1",
+		"liner": "5 / 3",
+		"article": "4 / 5"
+	}
+}

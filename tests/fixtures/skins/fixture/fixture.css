@@ -1,0 +1,21 @@
+/* Test fixture. Every rule is scoped to its own skin, as a real skin's must be. */
+html[data-skin='fixture'] {
+	--radius: 10px;
+	--tilt: 6;
+	--rule: 3px;
+	--shadow-filter: blur(2px);
+}
+
+/* Proves the pointer hook: --px/--py arrive on the hovered card only. */
+html[data-skin='fixture'] .slot .sk-fx {
+	display: block;
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), #ffffff55, #0000 60%);
+}
+
+/* Proves skin-only markup: a revealed plate. */
+html[data-skin='fixture'] .sk-no {
+	display: inline;
+}

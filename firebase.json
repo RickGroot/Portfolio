@@ -22,7 +22,7 @@
 				"headers": [
 					{
 						"key": "Content-Security-Policy",
-						"value": "default-src 'self'; script-src 'self' 'sha256-4cyFWDiyaYdxNN7zdajS4by+u+BwXKk8YSrASGGtVf8=' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
+						"value": "default-src 'self'; script-src 'self' 'sha256-1KHwRyhk7GW4HtPfd1jOzkMVZ2Skx1Px+5pWFKupNCs=' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
 					},
 					{
 						"key": "X-Content-Type-Options",
@@ -48,6 +48,15 @@
 			},
 			{
 				"source": "/_astro/**",
+				"headers": [
+					{
+						"key": "Cache-Control",
+						"value": "public, max-age=31536000, immutable"
+					}
+				]
+			},
+			{
+				"source": "/skins/**",
 				"headers": [
 					{
 						"key": "Cache-Control",
