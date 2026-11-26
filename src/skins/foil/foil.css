@@ -417,7 +417,8 @@ html[data-skin='foil'] .player .sk-plate .sk-summary {
 	background: color-mix(in oklab, var(--card) 92%, transparent);
 }
 
-/* ---- the holo sheen: the hovered card only, never on touch or reduced motion */
+/* ---- the holo sheen: the hovered or pressed card, and one sweep as a card lands.
+   Never under reduced motion or still (the shared sheet also stops .is-seen there). */
 
 html[data-skin='foil'] .sk-fx {
 	display: block;
@@ -428,27 +429,63 @@ html[data-skin='foil'] .sk-fx {
 	pointer-events: none;
 	opacity: 0;
 	transition: opacity 0.3s var(--ease);
+	background:
+		radial-gradient(
+			circle at var(--px, 50%) var(--py, 50%),
+			color-mix(in oklab, var(--card) 55%, transparent),
+			transparent 40%
+		),
+		repeating-linear-gradient(
+				115deg,
+				color-mix(in oklab, var(--red) 45%, transparent) 0 5%,
+				color-mix(in oklab, var(--yellow) 45%, transparent) 10%,
+				color-mix(in oklab, var(--green) 45%, transparent) 15%,
+				color-mix(in oklab, var(--blue) 45%, transparent) 20%,
+				color-mix(in oklab, var(--red) 45%, transparent) 25%
+			)
+			var(--px, 50%) var(--py, 50%) / 260% 260%;
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 	html[data-skin='foil']:not(.still) .slot:hover .sk-fx {
 		opacity: 0.6;
 		mix-blend-mode: color-dodge;
-		background:
-			radial-gradient(
-				circle at var(--px, 50%) var(--py, 50%),
-				color-mix(in oklab, var(--card) 55%, transparent),
-				transparent 40%
-			),
-			repeating-linear-gradient(
-					115deg,
-					color-mix(in oklab, var(--red) 45%, transparent) 0 5%,
-					color-mix(in oklab, var(--yellow) 45%, transparent) 10%,
-					color-mix(in oklab, var(--green) 45%, transparent) 15%,
-					color-mix(in oklab, var(--blue) 45%, transparent) 20%,
-					color-mix(in oklab, var(--red) 45%, transparent) 25%
-				)
-				var(--px, 50%) var(--py, 50%) / 260% 260%;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* A finger resting on the card: the same sheen, following it. */
+	html[data-skin='foil']:not(.still) .slot.is-pressed .sk-fx {
+		opacity: 0.6;
+		mix-blend-mode: color-dodge;
+	}
+
+	/* The first time a card is on screen, the rainbow runs across it once. */
+	html[data-skin='foil']:not(.still) .slot.is-seen .sk-fx {
+		animation: foil-sweep 1.4s var(--ease);
+	}
+}
+
+/* The blend is in the keyframes so it is gone once the sweep ends. */
+@keyframes foil-sweep {
+	from {
+		opacity: 0;
+		mix-blend-mode: color-dodge;
+		background-position:
+			0 0,
+			0% 0%;
+	}
+
+	40% {
+		opacity: 0.5;
+	}
+
+	to {
+		opacity: 0;
+		mix-blend-mode: color-dodge;
+		background-position:
+			0 0,
+			100% 100%;
 	}
 }
 

@@ -36,9 +36,12 @@ pills.
 
 ## Motion
 
-`pointer: true`. The hovered card alone gets the holo layer (`.sk-fx`): a glare and a pigment
-rainbow, both placed by `--px` / `--py`, blended with `color-dodge`. It is off on touch, under
-reduced motion and in still mode. Tilt is `8` (the default is 14). CSS only: no canvas, no rAF.
+`pointer: true`. The hovered card gets the holo layer (`.sk-fx`): a glare and a pigment rainbow,
+both placed by `--px` / `--py`, blended with `color-dodge`. On touch the shared `.is-pressed` hook
+gives a card under a resting finger the same layer, following the finger. The first time a card is
+on screen (`.is-seen`) the rainbow sweeps across it once (`foil-sweep`, 1.4 s). All of it is off
+under reduced motion and in still mode. Tilt is `8` (the default is 14). CSS only: no canvas, no
+rAF.
 
 ## Font
 
