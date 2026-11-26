@@ -457,8 +457,8 @@ html[data-skin='foil'] .sk-fx {
 html[data-skin='foil'] .back {
 	--title-size: 6cqw;
 	box-shadow:
-		inset 0 0 0 1.4cqw var(--field),
-		inset 0 0 0 2cqw var(--silver);
+		inset 0 0 0 0.8cqw var(--field),
+		inset 0 0 0 1.2cqw var(--silver);
 }
 
 html[data-skin='foil'] .article .back {
@@ -471,12 +471,12 @@ html[data-skin='foil'] .player .back {
 }
 
 html[data-skin='foil'] .back .bh {
-	margin: 2cqw 2cqw 0;
-	border-radius: 2.5cqw 2.5cqw 0 0;
+	margin: 1.2cqw 1.2cqw 0;
+	border-radius: 3.3cqw 3.3cqw 0 0;
 }
 
 html[data-skin='foil'] .back .bb {
-	margin: 0 2cqw 2cqw;
+	margin: 0 1.2cqw 1.2cqw;
 }
 
 html[data-skin='foil'] .back :is(h2, h3) {
@@ -521,29 +521,198 @@ html[data-skin='foil'] .back :is(.jcard, .cover, .stats) dl dd {
 	border-radius: 1em;
 }
 
-/* ---- the ticket: its own row and stub, framed the same way ----------------- */
+/* One column on the tape and player backs: two columns left 13-20 characters a line. */
+html[data-skin='foil'] .back .jcard .body {
+	grid-template-columns: minmax(0, 1fr);
+}
 
-html[data-skin='foil'] .ticket .sk-plate {
+html[data-skin='foil'] .back .jcard .spine {
 	display: none;
 }
 
+html[data-skin='foil'] .back .jcard .sides {
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+}
+
+html[data-skin='foil'] .back .jcard .sides section + section {
+	border-left: 0;
+	border-top: 1px dotted color-mix(in oklab, currentColor 45%, transparent);
+}
+
+html[data-skin='foil'] .back .jcard .sides dl {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.2cqw 2.4cqw;
+}
+
+html[data-skin='foil'] .back .jcard .sides dl div,
+html[data-skin='foil'] .back .stats dl div {
+	gap: 1.2cqw;
+	align-items: center;
+}
+
+html[data-skin='foil'] .back .stats dl {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1cqw;
+}
+
+html[data-skin='foil'] .back .stats dl div {
+	display: flex;
+	justify-content: space-between;
+	padding: 0.8cqw 2.4cqw;
+}
+
+html[data-skin='foil'] .back .stats .record li {
+	align-items: baseline;
+}
+
+/* ---- the ticket: a full card with a scratch-off stub; torn, its back fills the card ---- */
+
+html[data-skin='foil'] .ticket .front {
+	padding: 20.5cqw 6cqw 13cqw;
+	background: var(--ink);
+	border: var(--rule) solid var(--ink);
+	border-radius: 4.5cqw;
+}
+
+/* The plate frames the whole window here, so its cut-out runs down to the footer. */
+html[data-skin='foil'] .ticket .sk-plate::before {
+	mask:
+		linear-gradient(var(--ink) 0 0),
+		linear-gradient(var(--ink) 0 0) 2.5cqw 17cqw / calc(100% - 5cqw) calc(100% - 26.5cqw) no-repeat;
+	mask-composite: exclude;
+}
+
+html[data-skin='foil'] .ticket .sk-plate::after {
+	height: auto;
+	bottom: 9.5cqw;
+}
+
+html[data-skin='foil'] .ticket .sk-plate .sk-badge {
+	top: auto;
+	bottom: 7cqw;
+	left: 5cqw;
+}
+
 html[data-skin='foil'] .ticket .front .main {
-	border-radius: 4.5cqw 0 0 4.5cqw;
-	box-shadow:
-		inset 0 0 0 1.4cqw var(--field),
-		inset 0 0 0 2cqw var(--silver);
+	border: 0;
+	border-radius: 1.5cqw 0 0 1.5cqw;
+	box-shadow: none;
+	padding: 4cqw 4cqw 9cqw;
+}
+
+/* The name bar says it; the heading stays for assistive tech. */
+html[data-skin='foil'] .ticket .front .main > h2 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+html[data-skin='foil'] .ticket .front .main .tease {
+	margin-top: auto;
+	font: 600 max(13px, 3.8cqw) / 1.3 var(--sans);
+}
+
+html[data-skin='foil'] .ticket .front .code {
+	border-radius: 1cqw;
 }
 
 html[data-skin='foil'] .ticket .front .stub {
-	border-radius: 0 4.5cqw 4.5cqw 0;
+	border-radius: 0 1.5cqw 1.5cqw 0;
 }
 
-html[data-skin='foil'] .ticket .front :is(h1, h2) {
-	font-family: var(--foil-face);
-	font-weight: 700;
+/* The stub as a silver scratch-off panel. */
+html[data-skin='foil'] .ticket .stub.fr {
+	border: 0.5cqw solid var(--ink);
+	color: var(--ink);
+	background:
+		linear-gradient(
+			118deg,
+			transparent 30%,
+			color-mix(in oklab, var(--card) 55%, transparent) 45%,
+			transparent 60%
+		),
+		repeating-linear-gradient(
+			45deg,
+			color-mix(in oklab, var(--ink) 14%, transparent) 0 1px,
+			transparent 1px 1.4cqw
+		),
+		repeating-linear-gradient(
+			-45deg,
+			color-mix(in oklab, var(--ink) 14%, transparent) 0 1px,
+			transparent 1px 1.4cqw
+		),
+		linear-gradient(
+			170deg,
+			color-mix(in oklab, var(--red) 30%, var(--silver)),
+			color-mix(in oklab, var(--yellow) 30%, var(--silver)) 30%,
+			color-mix(in oklab, var(--green) 30%, var(--silver)) 55%,
+			color-mix(in oklab, var(--blue) 30%, var(--silver)) 80%,
+			var(--silver)
+		);
+	box-shadow: inset 0 0 0 0.6cqw color-mix(in oklab, var(--card) 70%, transparent);
+}
+
+html[data-skin='foil'] .ticket .stub.fr b {
+	font: 700 5.4cqw / 1.05 var(--foil-face);
 	font-stretch: normal;
-	font-size: 8cqw;
-	line-height: 1.05;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	align-self: center;
+}
+
+/* Torn: the ticket turns into its back, filling the window. */
+html[data-skin='foil'] .ticket.is-torn .main {
+	display: none;
+}
+
+html[data-skin='foil'] .ticket.is-torn .stubwrap {
+	width: 100%;
+	margin-left: 0;
+	transform: none;
+}
+
+html[data-skin='foil'] .ticket.is-torn .stubshadow {
+	opacity: 0;
+}
+
+html[data-skin='foil'] .ticket.is-torn .shadow {
+	clip-path: inset(0);
+}
+
+html[data-skin='foil'] .ticket .stub.bk {
+	gap: 4cqw;
+	padding: 5cqw;
+	border: 0.5cqw solid var(--ink);
+	border-radius: 1.5cqw;
+}
+
+html[data-skin='foil'] .ticket .stub.bk .open b {
+	padding: 1cqw 2.4cqw;
+	border-radius: 3cqw;
+	font: 700 max(0.875rem, 4.6cqw) / 1.1 var(--foil-face);
+	font-stretch: normal;
+}
+
+html[data-skin='foil'] .ticket .actions {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1cqw;
+}
+
+html[data-skin='foil'] .ticket .actions .go {
+	justify-content: flex-start;
+	padding: 0 3cqw;
+	border-left: 1.4cqw solid var(--field);
+	border-radius: 1cqw;
+}
+
+html[data-skin='foil'] .ticket .actions .put-back {
+	justify-content: center;
+	border-left-width: var(--rule);
 }
 
 /* The slide's mount sets its title across the plate; Unbounded is wider than the display face. */

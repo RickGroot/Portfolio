@@ -18,16 +18,21 @@ One collectible frame for every card, dealt on a dark felt table.
   person a star, practice a triangle). The only CSS `content` string is the `/` between the numbers.
 - **Player**: the full-art variant. The photo fills the plate; bar, badge, "Open to work" and
   summary sit on it.
-- **Ticket**: keeps its own row, stub and tear (the plate is hidden there, so its buttons stay
-  reachable); it gets the rounded frame and the face.
+- **Ticket**: the plate frames the whole ticket (name bar, badge, footer), with the stub as a silver
+  scratch-off panel beside the code. Torn, the ticket's own copy is hidden and the stub's back fills
+  the window: the ways to reach Rick as one row each, then "Put it back". The plate takes no
+  pointer events, so every button stays reachable.
 - The format's own front copy stays in the accessibility tree, visually hidden; the plate is
   `aria-hidden`.
 
 ## Back
 
-The format's back layout is kept. Foil adds a pigment and silver inner frame, Unbounded headings,
-abilities (the highlight lists) as rows with a pip of the card's colour, and equipment (the stack
-`dd`s on the tape, sleeve and player backs) as outlined pills.
+The format's back layout is kept, except that the tape and player backs go to one column (the
+frame leaves too little width for two): the tape's spine is hidden, Side B wraps as pills under
+Side A, and the player's stats are rows with the label left and the pill right. Foil adds a pigment
+and silver inner frame, Unbounded headings, abilities (the highlight lists) as rows with a pip of
+the card's colour, and equipment (the stack `dd`s on the tape, sleeve and player backs) as outlined
+pills.
 
 ## Motion
 
