@@ -32,6 +32,16 @@
 	}
 }
 
+@keyframes leadsheet-write {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+
+	to {
+		clip-path: inset(0);
+	}
+}
+
 html[data-skin='leadsheet'] {
 	--radius: 0;
 	--rule: 1px;
@@ -368,7 +378,21 @@ html[data-skin='leadsheet'] {
 			linear-gradient(var(--pencil) 0 0) 50% 0 / 2px 100% no-repeat;
 	}
 
-	& .slot:not(.ticket, .player):is(:hover, :has(.turn:focus-visible)) .sk-plate::after {
+	/* The first time a card is on screen the playhead reads it once and the staves are written in
+	   behind it. The photo has no staves, and its tape sits outside the band. */
+	& .slot.is-seen:not(.ticket, .player) .sk-plate::after {
+		animation: leadsheet-play 2.6s linear 0.3s backwards;
+	}
+
+	& .slot.is-seen:not(.ticket, .player, [data-kind='photo']) .sk-fx {
+		animation: leadsheet-write 2.6s linear 0.3s backwards;
+	}
+
+	/* Under a hand, a finger or keyboard focus it keeps playing. The same animation name, so on
+	   release it finishes rather than starting over. */
+	&
+		.slot:not(.ticket, .player):is(:hover, .is-pressed, :has(.turn:focus-visible))
+		.sk-plate::after {
 		animation: leadsheet-play 2.6s linear infinite;
 	}
 
@@ -703,9 +727,10 @@ html[data-skin='leadsheet'] {
 	}
 }
 
-/* Motion: the playhead only sweeps under a hand, never when asked to keep still. */
+/* Motion: never when asked to keep still. The shared rules stop .is-seen too; this is the belt. */
 @media (prefers-reduced-motion: reduce) {
-	html[data-skin='leadsheet'] .sk-plate::after {
+	html[data-skin='leadsheet'] .sk-plate::after,
+	html[data-skin='leadsheet'] .sk-fx {
 		animation: none !important;
 	}
 }

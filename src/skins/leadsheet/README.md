@@ -58,5 +58,8 @@ immutable.
 
 ## Motion
 
-A red playhead sweeps across the staves while a card is hovered or its button has keyboard focus.
-It never runs under reduced motion, while motion is paused, or offscreen.
+The first time a card is on screen (`.is-seen`), a red playhead reads it once and the staves are
+written in behind it. The photos and the ticket have no staves and stay still. While a card is
+hovered, pressed with a finger or pen (`.is-pressed`), or its button has keyboard focus, the playhead
+keeps playing; let go and it finishes its pass. None of it runs under reduced motion, while motion is
+paused, or offscreen.
