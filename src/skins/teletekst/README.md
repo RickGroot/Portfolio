@@ -50,6 +50,11 @@ chips are blue with white text and the chosen one yellow with black.
 - **Cursor.** A block after the page number blinks once a second (`steps(1)`), so the page looks
   live on a phone too, where nothing follows a pointer. It pauses offscreen with the rest of the
   card and is static under reduced motion or Pause motion.
+- **Entrance.** The first time a card is on screen (`.slot.is-seen`) its front loads row by row:
+  the same top-down clip as a back, in twenty steps, one per row. No delay, so no fill mode. On a
+  skin switch it plays once more.
+- **Press.** A finger on a front gets the shared lift and gloss (`.slot.is-pressed`). The skin has
+  no card-level hover rule, so it needs no pressed twin; `.go:hover` is a link's own hover.
 - **Mosaic.** The card's existing image, through an inline SVG filter (`data:` URL): a light blur
   and gamma, then a tiled flood plus `feMorphology` dilate takes one sample per 4 x 4 block, and
   `feComponentTransfer` (discrete) cuts each channel to three levels. That gives 27 colours, enough

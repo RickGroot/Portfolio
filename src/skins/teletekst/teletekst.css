@@ -612,4 +612,9 @@ html[data-skin='teletekst'] .go:hover {
 	html[data-skin='teletekst'] .slot.is-flipped .back .bb {
 		animation: teletekst-paint 0.4s steps(12, end) both;
 	}
+
+	/* The first time a page comes on screen it loads row by row, like a page arriving. */
+	html[data-skin='teletekst'] .slot.is-seen .card.front {
+		animation: teletekst-paint 0.5s steps(20, end);
+	}
 }
