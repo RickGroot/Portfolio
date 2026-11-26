@@ -1,9 +1,9 @@
 # teletekst
 
-Every card is a teletext page: eight colours on black, a page number in the header, a
-double-height yellow title, a block-mosaic picture and the four coloured keys along the bottom.
-Turning a card swaps subpage 1/2 for 2/2 (`flip: "swap"`), and the back paints in from the top
-in twelve steps. No rule, no shadow, no lean toward the mouse (`--tilt: 0`).
+Every card is a teletext page in its family's colour: a black header row with the page number and
+a blinking cursor, a double-height title, a block-mosaic picture and the four coloured keys along
+the bottom. Turning a card swaps subpage 1/2 for 2/2 (`flip: "swap"`), and the back paints in
+from the top in twelve steps. No rule, no shadow, no lean toward the mouse (`--tilt: 0`).
 
 ## Font
 
@@ -26,31 +26,47 @@ in twelve steps. No rule, no shadow, no lean toward the mouse (`--tilt: 0`).
 
 ## Palette
 
-Black ground, paper and card; white ink. The pigments are the teletext primaries, pure, and pass
-the 4.5:1 solve as they are: yellow, green, cyan and red take black text, blue takes white.
-`orange` has no teletext equivalent and maps to magenta. Focus is cyan.
+Black ground and paper, white card, black ink. The pigments are the teletext primaries, pure, and
+pass the 4.5:1 solve as they are: yellow, green, cyan, magenta and red take black text, blue takes
+white. `orange` has no teletext equivalent and maps to magenta. Focus is red, which clears 3:1 on
+both the black ground and the white card. The switcher sits on black: `bar-ink` is white, the
+chips are blue with white text and the chosen one yellow with black.
 
 ## The page
 
-- **Rows.** A front is a 22-row grid; one row is `125cqw / 22` on a 4:5 card (the player is 5:7
-  for its index). Everything snaps to rows, and `gap` is reset to `0 1ch` so the base card's
-  gap does not add row space.
+- **Family pages.** A front is filled with its family's colour: cyan by default, yellow for
+  `C`, green for `W`, magenta for `M` (`data-family`). The text on it is black. The header row
+  is black with white text and the family's name in its own colour, so on the table it reads as a
+  strip above the page. The skin keeps its own `--tt-fam`, because `Card.astro` already sets
+  `--fam` inline.
+- **Rows.** One row is `5cqw`, so a front is twenty rows wide; spacing is in fractions of a row.
+  The base card's `gap` is reset to `0` so it does not add row space. Most cards are square; a
+  polaroid, a sleeve and the liner are 4:5, and the player is 5:7 for its index. The liner's back
+  is the one that scrolls, as the shared remote test expects (Down scrolls it before leaving the
+  card); every other back fits from 320px up.
 - **Page numbers** come from `data-format` and the card's own `.sk-no`: `P` + the format's digit +
   the number. Player P100 (the index page), liner P1xx, tape P2xx, listing P3xx, sleeve P4xx,
   cast P5xx, slide P6xx, polaroid P7xx, article P8xx. The ticket keeps its own front.
-- **Mosaic.** The card's existing image, through an inline SVG filter (`data:` URL): a tiled
-  flood plus `feMorphology` dilate snaps it to blocks, `feComponentTransfer` (discrete) cuts each
-  channel to on or off, so every block lands on one of the eight colours. No images in the skin.
-- **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys.
-  The fourth, cyan key is drawn empty: there is no fourth link to put on it.
-- **Backs.** Black, with the header as a teletext row (a red turn-back key, the catalogue number in
-  yellow, `2/2` in cyan). Pigment bands keep their solved `--on-field` text; headings are yellow,
-  labels cyan, body white. Tints are replaced by a pigment or by blue, since teletext has no mixed
-  colours.
+- **Cursor.** A block after the page number blinks once a second (`steps(1)`), so the page looks
+  live on a phone too, where nothing follows a pointer. It pauses offscreen with the rest of the
+  card and is static under reduced motion or Pause motion.
+- **Mosaic.** The card's existing image, through an inline SVG filter (`data:` URL): a light blur
+  and gamma, then a tiled flood plus `feMorphology` dilate takes one sample per 4 x 4 block, and
+  `feComponentTransfer` (discrete) cuts each channel to three levels. That gives 27 colours, enough
+  to keep a photo or a screenshot recognisable while it still reads as blocks. No images in the
+  skin.
+- **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys,
+  each with a black edge so a key in the page's own colour still shows. The fourth, cyan key is
+  drawn empty: there is no fourth link to put on it.
+- **Backs.** White, with the header as a teletext row in the family's colour (a black turn-back
+  key, the catalogue number, `2/2`). Headings and labels are blue, body black. Pigment bands keep
+  their solved `--on-field` text. Under 340px of card the back's body lines tighten to 1.15, since
+  the text there sits on its 10px floor.
 
 ## Limits
 
 - The player's index lists deck numbers, not P-numbers: its `li` carry `data-no` but not
   `data-format`, so CSS cannot build the range. A `data-format` on each index `li` would fix it.
 - The mosaic is a filter, so it costs a paint on each image; it is static (no animation).
+- A dark source image stays dark: the filter keeps the picture's own light.
 - Content is only the existing markup. `P`, `1/2`, `2/2` and `P100` are the only strings CSS adds.
