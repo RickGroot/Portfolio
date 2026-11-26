@@ -33,6 +33,19 @@ The fronts differ in three ways:
 - **No invented text.** The only CSS `content` strings are the mark letters A, B, C, the
   separator dot in the stack, and an empty string for drawn shapes.
 
+## Layout
+
+- **The folio closes the stack's line.** It shares the stack's full-width row, on its last
+  baseline, so a wide role above cannot squeeze the stack. The cover has no folio: its page is
+  the first line of the index.
+- **The index wraps, never clips.** Each entry wraps under itself, with the leader drawn to the
+  number on the last line.
+- **Tilted decoration lets clicks through.** The taped photo, the print and the staves are
+  rotated boxes that paint above the card's button under the hover tilt, so they carry
+  `pointer-events: none` (`tests/skins/leadsheet.spec.ts`).
+- **Short backs end in empty staves.** Faint whole staves fill the space between the last text
+  and the links, and shrink to nothing on a full back, so no back is top-loaded.
+
 ## Font
 
 |          |                                                                                                                         |
