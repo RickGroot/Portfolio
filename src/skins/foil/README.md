@@ -10,16 +10,20 @@ One collectible frame for every card, dealt on a dark felt table.
 - **Art window**: each format's own picture moves into the same window (`.art`, `.pic`, `.screen`,
   `.photo`, `.winw`, `.sender`). The clipping shows its column rules (`.cols`), the liner its
   principles list. The plate is cut out over the window with a mask, so the picture sits under it.
-- **Card type**: `.sk-badge`, a pill on the window's lower edge.
-- **Stat pills**: `.sk-period`, `.sk-role`, `.sk-platform`, `.sk-client`, `.sk-credit`; then
-  `.sk-summary` in a rules box (clamped to five lines).
+- **Card type**: `.sk-badge`, a pill on the window's lower edge (on the ticket, its top edge).
+- **Text box**: a cream box with a thin rule under the window, painted on the plate. In it the stat
+  pills (`.sk-period`, `.sk-role`, `.sk-platform`, `.sk-client`, `.sk-credit`), which grow to fill
+  their row, then `.sk-summary` (clamped to six lines).
+- **Clipping**: the article's topic (`.kicker`) is a masthead across the top of the window, over the
+  column rules.
 - **Footer**: `.sk-family-code` and `.sk-family` on the left; `.sk-no` / `.sk-of` on the right, with
   a rarity mark beside it: a shape by `data-kind` (work a diamond, article a square, photo a circle,
   person a star, practice a triangle). The only CSS `content` string is the `/` between the numbers.
 - **Player**: the full-art variant. The photo fills the plate; bar, badge, "Open to work" and
   summary sit on it.
 - **Ticket**: the plate frames the whole ticket (name bar, badge, footer), with the stub as a silver
-  scratch-off panel beside the code. Torn, the ticket's own copy is hidden and the stub's back fills
+  scratch-off panel beside the code. The tease is set large in Unbounded and fills the panel; the
+  ticket's category is visually hidden so its meta fits on one line. Torn, the ticket's own copy is hidden and the stub's back fills
   the window: the ways to reach Rick as one row each, then "Put it back". The plate takes no
   pointer events, so every button stays reachable.
 - The format's own front copy stays in the accessibility tree, visually hidden; the plate is
@@ -33,6 +37,15 @@ Side A, and the player's stats are rows with the label left and the pill right. 
 and silver inner frame, Unbounded headings, abilities (the highlight lists) as rows with a pip of
 the card's colour, and equipment (the stack `dd`s on the tape, sleeve and player backs) as outlined
 pills.
+
+The ability lists take the back's spare height: their rows grow (to a cap) and spread evenly, so a
+back is filled by its abilities rather than ending halfway down. On the tape, Side B sits at the foot
+of the card and its topics are pills too. The polaroid's bar sits at the top, with the caption
+centred and larger below it. The slide's plate is foil rather than a flat colour. The listing's
+channel number, already in the bar, is visually hidden. The liner's principles get room under each
+heading and looser leading.
+
+Small type has a floor of 10px on a phone (badge, footer, rank).
 
 ## Motion
 
