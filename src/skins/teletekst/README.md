@@ -61,12 +61,22 @@ chips are blue with white text and the chosen one yellow with black.
   to keep a photo or a screenshot recognisable while it still reads as blocks. No images in the
   skin.
 - **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys,
-  each with a black edge so a key in the page's own colour still shows. The fourth, cyan key is
-  drawn empty: there is no fourth link to put on it.
+  each with a black edge so a key in the page's own colour still shows. A label wraps to two lines
+  before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to put
+  on it, so it gives its width to the other three.
+- **Index.** On the player's page, a title too long for its row ends in an ellipsis before the
+  page number.
+- **Text pages.** A clipping has no picture, so its summary takes the page (up to nine lines, at
+  1.3 rows) and its title up to three. How I work prints its three lines in double height, like a
+  title.
 - **Backs.** White, with the header as a teletext row in the family's colour (a black turn-back
   key, the catalogue number, `2/2`). Headings and labels are blue, body black. Pigment bands keep
   their solved `--on-field` text. Under 340px of card the back's body lines tighten to 1.15, since
   the text there sits on its 10px floor.
+- **Short backs.** A polaroid, tape or listing back holds little, so its text is set larger and the
+  page ends in a band of mosaic blocks in the family's colour (two rows deep on a polaroid). The
+  tape puts each label above its value. Vamp's credits are one column and its note sits flush. A
+  slide's label is a black teletext row, label and value on one baseline.
 
 ## Limits
 

@@ -258,14 +258,20 @@ html[data-skin='teletekst'] :is(.sk-client, .sk-credit, .sk-period) {
 	margin-top: calc(var(--row) * 0.3);
 }
 
+/* Both span the row, so a long client cannot widen the header's columns and squeeze the period. */
 html[data-skin='teletekst'] :is(.sk-client, .sk-credit) {
-	grid-column: 1 / 3;
+	grid-column: 1 / -1;
+	justify-self: start;
+	max-width: 40%;
 	margin-left: var(--pad);
 }
 
 html[data-skin='teletekst'] .sk-period {
-	grid-column: 3 / -1;
+	grid-column: 1 / -1;
+	justify-self: end;
+	max-width: 55%;
 	margin-right: var(--pad);
+	white-space: normal;
 	text-align: right;
 }
 
@@ -331,7 +337,12 @@ html[data-skin='teletekst'] .sk-summary {
 html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
 	grid-row: 4;
 	align-self: start;
-	-webkit-line-clamp: 6;
+	-webkit-line-clamp: 9;
+	line-height: calc(var(--row) * 1.3);
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-title {
+	-webkit-line-clamp: 3;
 }
 
 html[data-skin='teletekst'] .slot[data-format='article'] .kicker {
@@ -347,50 +358,63 @@ html[data-skin='teletekst'] .slot[data-format='article'] .kicker {
 	letter-spacing: 0;
 }
 
+/* The three lines in double height, like the title: laid out at twice the width, pressed back. */
 html[data-skin='teletekst'] .slot[data-format='liner'] .card.front > ol {
 	grid-row: 4;
 	grid-column: 1 / -1;
 	align-self: start;
-	margin: calc(var(--row) * 0.6) var(--pad) 0;
+	justify-self: start;
+	width: calc(200cqw - 4 * var(--pad));
+	margin: calc(var(--row) * 0.8) calc(-100cqw + 3 * var(--pad)) 0 var(--pad);
 	padding: 0;
 	list-style: none;
 	font: inherit;
+	font-size: calc(var(--row) * 2);
+	line-height: calc(var(--row) * 2);
+	transform: scaleX(0.5);
+	transform-origin: 0 0;
 }
 
+/* The shared li starts at width 0 and its typing animation grows it; with that off it needs a width. */
 html[data-skin='teletekst'] .slot[data-format='liner'] .card.front > ol li {
-	margin: 0 0 calc(var(--row) * 0.4);
+	display: -webkit-box;
+	width: auto;
+	margin: 0 0 calc(var(--row) * 0.8);
 	padding: 0;
 	border: 0;
 	font: inherit;
-	white-space: nowrap;
+	white-space: normal;
 	overflow: hidden;
-	text-overflow: ellipsis;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 	animation: none;
 }
 
-/* The four coloured keys: the family's other cards, then the cyan key. */
+/* The four coloured keys: the family's other cards on red, green and yellow, then a short cyan key. */
 html[data-skin='teletekst'] .sk-plate > .sk-siblings {
 	display: grid;
 	grid-row: 6;
 	grid-column: 1 / -1;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr)) 2ch;
 	gap: 1.2cqw;
 	margin: calc(var(--row) * 0.6) var(--pad) 0;
 	padding: 0;
 	list-style: none;
-	font-size: calc(var(--row) * 0.8);
-	line-height: 1.3;
+	font-size: calc(var(--row) * 0.7);
+	line-height: 1.2;
 }
 
 html[data-skin='teletekst'] .sk-siblings li,
 html[data-skin='teletekst'] .sk-siblings::after {
-	display: block;
+	display: -webkit-box;
 	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 	width: auto;
 	height: auto;
-	padding: 0 0.5ch;
+	padding: 0.1em 0.5ch;
 	animation: none;
 	color: var(--black);
 	background: var(--red);
@@ -458,11 +482,14 @@ html[data-skin='teletekst'] .card.front .sk-index {
 	list-style: none;
 }
 
+/* The page number sits on the right over the dot leader; a long title ends in an ellipsis before it. */
 html[data-skin='teletekst'] .sk-index li {
 	position: relative;
 	height: var(--row);
+	padding-right: 3ch;
 	overflow: hidden;
 	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
 html[data-skin='teletekst'] .sk-index li::after {
@@ -601,10 +628,190 @@ html[data-skin='teletekst'] .go:hover {
 	color: var(--tt-on-fam);
 }
 
+/* ---------- Backs that hold little: larger type, then a block-graphics band at the foot ---------- */
+
+html[data-skin='teletekst'] .back .bb p {
+	text-wrap: pretty;
+}
+
+/* Two rows of mosaic blocks in the family's colour, as a teletext page ends in a graphics row. */
+html[data-skin='teletekst'] .back .bb:is(.photoback, .jcard, .entry)::after {
+	content: '';
+	flex: none;
+	order: 99;
+	height: var(--row);
+	margin: auto calc(var(--pad) * -1) 0;
+	background: conic-gradient(
+			var(--tt-fam) 25%,
+			transparent 0 50%,
+			var(--tt-fam) 0 75%,
+			transparent 0
+		)
+		0 0 / var(--row) var(--row);
+}
+
+html[data-skin='teletekst'] .back .bb.photoback {
+	gap: calc(var(--row) * 0.8);
+	padding-bottom: 0;
+}
+
+html[data-skin='teletekst'] .back .photoback h2 {
+	font: inherit;
+	font-size: calc(var(--row) * 2);
+	line-height: 1.1;
+}
+
+html[data-skin='teletekst'] .back .photoback .inscription {
+	display: grid;
+	gap: calc(var(--row) * 0.5);
+	font: inherit;
+	font-size: max(0.75rem, 6cqw);
+	line-height: 1.35;
+}
+
+html[data-skin='teletekst'] .back .photoback .inscription li {
+	padding: 0 0 calc(var(--row) * 0.5);
+}
+
+/* Tape: the label goes above its value, so a long value never wraps beside it. */
+html[data-skin='teletekst'] .back .bb.jcard::after {
+	margin: 0;
+}
+
+/* A polaroid's back holds two or three lines: its graphics band is two rows deep. */
+html[data-skin='teletekst'] .back .bb.photoback::after {
+	height: calc(var(--row) * 2);
+}
+
+html[data-skin='teletekst'] .back .bb.entry:has(.links)::after {
+	margin-top: 0;
+}
+
+html[data-skin='teletekst'] .back .jcard .sides section {
+	gap: calc(var(--row) * 0.5);
+	padding: calc(var(--row) * 0.6) 3cqw;
+}
+
+html[data-skin='teletekst'] .back .jcard .tracks li {
+	font-size: max(0.6875rem, 3.8cqw);
+	line-height: 1.3;
+	padding: 0.8cqw 0;
+}
+
+/* .bb.jcard .sides: the shared label rule above reaches dl through a three-class :is(). */
+html[data-skin='teletekst'] .back .bb.jcard .sides :is(dl, .topics) {
+	gap: calc(var(--row) * 0.5);
+	font: inherit;
+	font-size: max(0.6875rem, 3.8cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='teletekst'] .back .jcard dl div {
+	display: block;
+}
+
+html[data-skin='teletekst'] .back .jcard dl dt {
+	display: block;
+	margin-bottom: 0.4cqw;
+}
+
+/* Listing and sleeve: the blurb and the episodes at reading size. */
+html[data-skin='teletekst'] .back .bb.entry {
+	gap: calc(var(--row) * 0.4);
+	padding-bottom: 0;
+}
+
+html[data-skin='teletekst'] .back .entry .blurb {
+	font-size: max(0.75rem, 4cqw);
+	line-height: 1.35;
+}
+
+html[data-skin='teletekst'] .back .entry .eps {
+	display: grid;
+	gap: calc(var(--row) * 0.3);
+}
+
+html[data-skin='teletekst'] .back .entry .eps li {
+	font-size: max(0.6875rem, 3.6cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='teletekst'] .back .entry .links {
+	padding-bottom: calc(var(--row) * 0.6);
+}
+
+/* Vamp: one column of credits, the note flush with the text above it. */
+html[data-skin='teletekst'] .back .cover .explain {
+	font-size: max(0.75rem, 3.8cqw);
+}
+
+html[data-skin='teletekst'] .back .cover .feats {
+	gap: calc(var(--row) * 0.25);
+	font-size: max(0.6875rem, 3.4cqw);
+}
+
+html[data-skin='teletekst'] .back .cover .credits {
+	grid-template-columns: auto 1fr;
+	gap: calc(var(--row) * 0.15) 2ch;
+}
+
+html[data-skin='teletekst'] .back .cover .credits div {
+	display: contents;
+}
+
+html[data-skin='teletekst'] .back .cover .note {
+	border: 0;
+	padding: 0;
+	color: var(--blue);
+	font-size: max(0.6875rem, 3.2cqw);
+}
+
+/* Slide: the label is a teletext row, label and value on one baseline. */
+html[data-skin='teletekst'] .back .mount .hand {
+	padding: calc(var(--row) * 0.4) var(--pad);
+	border: 0;
+	transform: none;
+	background: var(--black);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .back .bb.mount .hand dl {
+	grid-template-columns: auto 1fr;
+	align-items: baseline;
+	gap: calc(var(--row) * 0.2) 2ch;
+	font: inherit;
+	font-size: max(0.75rem, 4.4cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='teletekst'] .back .mount .hand dt {
+	font: inherit;
+	font-size: max(0.625rem, 2.6cqw);
+	line-height: 1.3;
+	color: var(--cyan);
+}
+
+/* How I work: air between each principle's name and its text. */
+html[data-skin='teletekst'] .back .principles h3 {
+	margin-bottom: calc(var(--row) * 0.3);
+}
+
 /* On a phone the text sits on its size floor; tighter lines keep the backs on one page. */
 @container (width < 340px) {
 	html[data-skin='teletekst'] .back .bb :is(p, li) {
 		line-height: 1.15;
+	}
+
+	html[data-skin='teletekst'] .back .bb {
+		gap: 1.4cqw;
+	}
+
+	html[data-skin='teletekst'] .back .bb.entry {
+		gap: calc(var(--row) * 0.25);
+	}
+
+	html[data-skin='teletekst'] .back .entry .eps {
+		gap: 0;
 	}
 }
 
