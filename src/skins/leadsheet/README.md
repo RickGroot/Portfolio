@@ -4,17 +4,29 @@ Every card is a photocopied page of a jazz lead sheet on a dark table: a hand-le
 staves drawn in CSS with repeat barlines at both ends, rehearsal marks A, B and C, and the folio in
 the corner. The summary sits under mark B and the stack under mark C; a back is page two of the
 tune, and its headings take the next marks in turn. The player card is the cover, with the index
-of tunes. Ink on paper only, with one red pencil for the stamp, the playhead and focus. Cards turn
-on a left hinge and cast a soft, blurred shadow.
+of tunes. Ink only, with one red pencil for the stamp, the playhead and focus. Cards turn on a left
+hinge and cast a soft, blurred shadow.
+
+The fronts differ in three ways:
+
+- **A paper per pigment.** Each pigment is a pale copier stock (`palette.json`), and the formats
+  keep their own footprints on every width (`meta.json`): a near-square sleeve, a wide slide, a narrow
+  polaroid.
+- **A page per kind.** A photo is a print taped into the book with its caption written under it.
+  An article is a chord chart of slashes. A work with no picture is a grid of empty chord boxes.
+  How I work is a set list on ruled paper with a red margin.
+- **A hand per family.** Each family sets its titles its own way, draws two, three or four bars
+  to a line, and boxes its rehearsal marks differently.
 
 ## Rules this skin keeps
 
 - **Notation is decoration.** The staves are empty: no notes, no chord symbols, no tune of any
-  kind is written down, so nothing here transcribes a real piece. The marks and the playhead are
-  `aria-hidden` or drawn in CSS.
+  kind is written down, so nothing here transcribes a real piece. The slashes are the same on every
+  beat and the chord boxes have no dots. The marks and the playhead are `aria-hidden` or drawn in
+  CSS.
 - **Real information stays in plain type.** Titles, periods, roles, clients, summaries, stacks
   and the index are the site's own text from the markup and the `.sk-*` hooks, set in the fonts
-  the site already ships. Only the titles use the hand-lettered face. Nothing a reader needs
+  the site already ships. Only the titles and the photo captions use the hand-lettered face. Nothing a reader needs
   depends on reading music.
 - **No real fake book.** No page, cover, logo or name of a published fake book is copied or
   imitated. The cover is the player card with its index; its words are the site's own.
@@ -25,14 +37,14 @@ on a left hinge and cast a soft, blurred shadow.
 
 |          |                                                                                                                         |
 | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Face     | Kalam Bold (titles only), `public/fonts/leadsheet-kalam-700.woff2`, 12,520 bytes                                        |
+| Face     | Kalam Bold (titles and photo captions), `public/fonts/leadsheet-kalam-700.woff2`, 12,520 bytes                          |
 | Designer | Indian Type Foundry                                                                                                     |
 | Version  | 2.001                                                                                                                   |
 | Source   | google/fonts, `ofl/kalam/Kalam-Bold.ttf`; upstream itfoundry/kalam at commit `03a4d8a33849b1ad9afdee95006bc66d2d4aed94` |
 | Licence  | SIL Open Font License 1.1, `public/fonts/OFL-Kalam.txt`                                                                 |
 
-Subset to the Latin glyphs the titles use (Basic Latin, middle dot, en and em dash, curly quotes),
-kerning only, with fontTools:
+Subset to the Latin glyphs the titles and captions use (Basic Latin, middle dot, en and em dash,
+curly quotes), kerning only, with fontTools:
 
 ```bash
 pyftsubset Kalam-Bold.ttf --flavor=woff2 --layout-features='kern' \
@@ -40,8 +52,9 @@ pyftsubset Kalam-Bold.ttf --flavor=woff2 --layout-features='kern' \
   --output-file=leadsheet-kalam-700.woff2
 ```
 
-The Devanagari glyphs of the full family are dropped. A title with a character outside that list
-falls back to the site's sans. A changed subset gets a new file name: `/fonts/**` is immutable.
+The Devanagari glyphs of the full family are dropped. A title or caption with a character outside
+that list falls back to the site's sans. A changed subset gets a new file name: `/fonts/**` is
+immutable.
 
 ## Motion
 

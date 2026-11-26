@@ -4,15 +4,15 @@
 	"fonts": ["leadsheet-kalam-700.woff2"],
 	"flip": "left-hinge",
 	"ar": {
-		"sleeve": "10 / 13",
+		"sleeve": "11 / 12",
 		"tape": "10 / 13",
-		"listing": "10 / 13",
-		"cast": "10 / 13",
-		"polaroid": "10 / 13",
-		"slide": "10 / 13",
+		"listing": "9 / 13",
+		"cast": "10 / 12",
+		"polaroid": "6 / 7",
+		"slide": "5 / 4",
 		"liner": "10 / 13",
-		"article": "10 / 13",
+		"article": "8 / 11",
 		"player": "5 / 7"
 	},
-	"w": { "*": "94%" }
+	"w": { "*": "94%", "listing": "88%", "article": "86%", "polaroid": "80%", "slide": "100%" }
 }

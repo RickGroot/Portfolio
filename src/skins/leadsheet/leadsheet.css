@@ -81,7 +81,7 @@ html[data-skin='leadsheet'] {
 				transparent 95%
 			),
 			radial-gradient(130% 110% at 50% 45%, transparent 62%, var(--toner)),
-			linear-gradient(170deg, var(--card), color-mix(in srgb, var(--card) 95%, var(--ink)));
+			linear-gradient(170deg, var(--sheet), color-mix(in srgb, var(--sheet) 95%, var(--ink)));
 	}
 
 	& .card::after,
@@ -132,7 +132,7 @@ html[data-skin='leadsheet'] {
 		width: max(18px, 6.4cqw);
 		height: max(18px, 6.4cqw);
 		border: 2px solid var(--ink);
-		background: var(--card);
+		background: var(--sheet);
 		color: var(--ink);
 		font: 700 max(12px, 4.2cqw) / 1 var(--hand);
 		rotate: -3deg;
@@ -464,7 +464,7 @@ html[data-skin='leadsheet'] {
 			'n' auto / minmax(0, 1fr);
 		padding: 6cqw 6.5cqw 4cqw;
 		gap: 0;
-		background-color: var(--card);
+		background-color: var(--sheet);
 	}
 
 	& .player .frame {
@@ -480,7 +480,7 @@ html[data-skin='leadsheet'] {
 		background: none;
 		color: var(--pencil);
 		border: 2px solid var(--pencil);
-		font: 700 max(0.625rem, 3cqw) / 1.1 var(--mono);
+		font: 700 max(0.6875rem, 3cqw) / 1.1 var(--mono);
 		letter-spacing: 0.14em;
 		rotate: 7deg;
 		mix-blend-mode: multiply;
@@ -514,7 +514,7 @@ html[data-skin='leadsheet'] {
 		padding: 0 0 3cqw;
 		border: 0;
 		border-bottom: 1.5px solid var(--ink);
-		font: 500 max(0.625rem, 2.9cqw) / 1.4 var(--mono);
+		font: 500 max(0.6875rem, 2.9cqw) / 1.4 var(--mono);
 	}
 
 	& .player .front dl dt {
@@ -561,7 +561,7 @@ html[data-skin='leadsheet'] {
 		top: 0;
 		right: 0;
 		padding-left: 1cqw;
-		background: var(--card);
+		background: var(--sheet);
 		font: 700 max(0.75rem, 3.6cqw) / 1.2 var(--hand);
 	}
 
@@ -596,6 +596,11 @@ html[data-skin='leadsheet'] {
 	& .ticket .stub b {
 		font: 700 7cqw / 1 var(--hand);
 		text-transform: none;
+	}
+
+	/* The ticket's labels sit on a narrow card: an 11px floor. */
+	& .ticket :is(.main, .stub) > .meta {
+		font-size: max(0.6875rem, 2.6cqw);
 	}
 
 	& .ticket .main .disp {
@@ -702,5 +707,226 @@ html[data-skin='leadsheet'] {
 @media (prefers-reduced-motion: reduce) {
 	html[data-skin='leadsheet'] .sk-plate::after {
 		animation: none !important;
+	}
+}
+
+/* Fronts that differ: a paper per pigment, a page per kind, a hand per family. */
+html[data-skin='leadsheet'] {
+	/* Copier stock: every pigment is a paper of its own. */
+	& .slot {
+		--sheet: var(--field);
+	}
+
+	/* ---- a photo: a print taped into the book, no staves behind it -------- */
+	& .slot[data-kind='photo'] .sk-fx,
+	& .slot[data-kind='photo'] .front :is(.photo, .winw) {
+		margin: 3cqw 6cqw 1.6cqw;
+		rotate: 1.2deg;
+	}
+
+	& .slot[data-kind='photo'] .sk-fx {
+		background: none;
+	}
+
+	& .slot[data-kind='photo'] .front :is(.photo, .winw) {
+		padding: 2cqw;
+		background: var(--card);
+		box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 35%, transparent);
+		mix-blend-mode: normal;
+	}
+
+	& .slot[data-kind='photo'] .front :is(.photo, .winw) img {
+		mix-blend-mode: normal;
+		filter: grayscale(1) contrast(1.12);
+	}
+
+	/* Two strips of tape over the top corners. */
+	& .slot[data-kind='photo'] .sk-fx::before,
+	& .slot[data-kind='photo'] .sk-fx::after {
+		top: -1.4cqw;
+		bottom: auto;
+		left: -3.4cqw;
+		width: 14cqw;
+		height: 4.6cqw;
+		background: color-mix(in srgb, var(--card) 62%, var(--ink) 8%);
+		border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+		rotate: -36deg;
+		scale: none;
+	}
+
+	& .slot[data-kind='photo'] .sk-fx::after {
+		left: auto;
+		right: -3.4cqw;
+		rotate: 36deg;
+	}
+
+	& .slot[data-kind='photo'] .sk-plate::before,
+	& .slot[data-kind='photo'] .sk-plate::after {
+		display: none;
+	}
+
+	/* The caption, written under the print. */
+	& .slot[data-kind='photo'] .sk-summary {
+		justify-self: center;
+		padding: 0;
+		margin-top: 2.4cqw;
+		font: 700 max(1rem, 5.6cqw) / 1.1 var(--hand);
+		rotate: -2deg;
+	}
+
+	& .slot[data-kind='photo'] .sk-summary::before {
+		display: none;
+	}
+
+	/* ---- an article: a chord chart, slashes on one line per row ----------- */
+	& .slot[data-kind='article'] .sk-fx {
+		background:
+			conic-gradient(from 270deg at 1px 3.4cqw, var(--ink) 0 90deg, transparent 0) 0 0 / 25% 6.8cqw,
+			conic-gradient(from 270deg at 1px 3.4cqw, var(--ink) 0 90deg, transparent 0) 100% 0 / 1px
+				6.8cqw repeat-y,
+			repeating-linear-gradient(
+				transparent 0 calc(1.7cqw - 0.5px),
+				var(--line) 0 calc(1.7cqw + 0.5px),
+				transparent 0 6.8cqw
+			);
+	}
+
+	& .slot[data-kind='article'] .sk-fx::before {
+		inset: 0;
+		width: auto;
+		background: linear-gradient(
+				-64deg,
+				transparent calc(50% - 1.5px),
+				var(--ink) 0 calc(50% + 1.5px),
+				transparent 0
+			)
+			0 0 / 6.25% 3.4cqw;
+		mask: repeating-linear-gradient(var(--ink) 0 3.4cqw, transparent 0 6.8cqw);
+	}
+
+	& .slot[data-kind='article'] .sk-fx::after {
+		display: none;
+	}
+
+	/* ---- a work with no picture: a grid of empty chord boxes -------------- */
+	& .slot[data-kind='work']:not(:has(.print)) .sk-fx {
+		margin-inline: 4cqw;
+		background:
+			linear-gradient(var(--ink) 0 3px, transparent 0),
+			repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 0 2.4cqw),
+			repeating-linear-gradient(var(--line) 0 1px, transparent 0 3cqw);
+		background-size: calc(12cqw + 1px) calc(12cqw + 1px);
+		background-repeat: space;
+	}
+
+	& .slot[data-kind='work']:not(:has(.print)) .sk-fx::before,
+	& .slot[data-kind='work']:not(:has(.print)) .sk-fx::after {
+		display: none;
+	}
+
+	/* ---- how I work: a set list on ruled paper, no staves ----------------- */
+	& .slot.liner .sk-fx,
+	& .slot.liner .sk-plate::before,
+	& .slot.liner .sk-plate::after {
+		display: none;
+	}
+
+	& .liner .front ol {
+		grid-row: b-start / s-end;
+		align-self: stretch;
+		margin-top: 2cqw;
+		padding-left: 10cqw;
+		font: 500 max(0.875rem, 4.6cqw) / 2.2 var(--sans);
+		background:
+			linear-gradient(
+				90deg,
+				transparent calc(8cqw - 1px),
+				color-mix(in srgb, var(--pencil) 70%, transparent) 0 8cqw,
+				transparent 0
+			),
+			repeating-linear-gradient(transparent 0 calc(2.2em - 1px), var(--line) 0 2.2em);
+	}
+
+	& .liner .front ol::before {
+		content: 'A';
+		top: 0.6em;
+	}
+
+	& .slot.liner .front li {
+		display: block;
+		height: auto;
+		margin: 0;
+		padding: 0;
+		font: inherit;
+	}
+
+	/* ---- each family keeps its own hand -------------------------------------- */
+	& .slot:not(.ticket, .player)[data-family^='C'] .front .disp,
+	& .slot[data-family^='C'] .sk-plate > .sk-title {
+		justify-self: start;
+		text-align: left;
+		rotate: 0deg;
+	}
+
+	& .slot:not(.ticket, .player)[data-family^='W'] .front .disp {
+		justify-self: start;
+		text-align: left;
+		rotate: -2deg;
+		padding-bottom: 1cqw;
+		border-bottom: 2px solid var(--ink);
+	}
+
+	& .slot[data-family^='M'] .sk-plate > .sk-title {
+		justify-self: end;
+		rotate: 1.5deg;
+	}
+
+	/* Three bars to a line for C, two for W. */
+	& .slot[data-family^='C']:has(.print) .sk-fx {
+		background-image:
+			linear-gradient(
+				90deg,
+				transparent calc(33.3% - 0.5px),
+				var(--line) 0 calc(33.3% + 0.5px),
+				transparent 0 calc(66.7% - 0.5px),
+				var(--line) 0 calc(66.7% + 0.5px),
+				transparent 0
+			),
+			repeating-linear-gradient(
+				var(--line) 0 1px,
+				transparent 1px var(--sg),
+				var(--line) var(--sg) calc(var(--sg) + 1px),
+				transparent 0 calc(var(--sg) * 2),
+				var(--line) calc(var(--sg) * 2) calc(var(--sg) * 2 + 1px),
+				transparent 0 calc(var(--sg) * 3),
+				var(--line) calc(var(--sg) * 3) calc(var(--sg) * 3 + 1px),
+				transparent 0 calc(var(--sg) * 4),
+				var(--line) calc(var(--sg) * 4) calc(var(--sg) * 4 + 1px),
+				transparent 0 calc(var(--sg) * 7.5)
+			);
+	}
+
+	& .slot[data-family^='W'] .sk-fx {
+		background-size:
+			50% 6.8cqw,
+			1px 6.8cqw,
+			auto;
+	}
+
+	/* The rehearsal mark: a box for A, a double box for C, inked for W. */
+	& .slot[data-family^='C'] :is(.sk-summary, .sk-stack, .liner .front ol, .sk-plate)::before {
+		outline: 1px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	& .slot[data-family^='W'] :is(.sk-summary, .sk-stack, .sk-plate)::before {
+		background: var(--ink);
+		color: var(--sheet);
+		rotate: 3deg;
+	}
+
+	& .slot[data-family^='M'] :is(.sk-summary, .sk-stack, .sk-plate)::before {
+		border-width: 0 0 2px;
+		background: none;
 	}
 }
