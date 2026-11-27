@@ -8,12 +8,17 @@ One collectible frame for every card, dealt on a dark felt table.
   streak and fine diagonal lines so the card looks finished without the sheen.
 - **Name bar**: `.sk-title`, a chamfered dark strip across the top, in Unbounded.
 - **Art window**: each format's own picture moves into the same window (`.art`, `.pic`, `.screen`,
-  `.photo`, `.winw`, `.sender`). The clipping shows its column rules (`.cols`), the liner its
-  principles list. The plate is cut out over the window with a mask, so the picture sits under it.
+  `.photo`, `.winw`, `.sender`). The clipping shows its column rules (`.cols`). The plate is cut
+  out over the window with a mask, so the picture sits under it.
 - **Card type**: `.sk-badge`, a pill on the window's lower edge (on the ticket, its top edge).
-- **Text box**: a cream box with a thin rule under the window, painted on the plate. In it the stat
-  pills (`.sk-period`, `.sk-role`, `.sk-platform`, `.sk-client`, `.sk-credit`), which grow to fill
-  their row, then `.sk-summary` (clamped to six lines).
+- **Text box**: a cream box with a thin rule under the window. In it the stat pills (`.sk-period`,
+  `.sk-role`, `.sk-platform`, `.sk-client`, `.sk-credit`), which grow to fill their row, then
+  `.sk-summary` (clamped to six lines). The box grows up from the foot to fit what is in it and the
+  window takes the rest: the box's first line is an anchor (`--foil-box`), and the window, bevel and
+  badge are placed against it. For this the plate is in flow and carries the foil itself. Where
+  anchor positioning is not supported, the box and window keep a fixed split.
+- **How I work**: no text box. The window runs down to the footer and holds the principles, set
+  large; they wrap, so they wipe in (`foil-type`, a clip) instead of typing.
 - **Clipping**: the article's topic (`.kicker`) is a masthead across the top of the window, over the
   column rules.
 - **Footer**: `.sk-family-code` and `.sk-family` on the left; `.sk-no` / `.sk-of` on the right, with
@@ -43,9 +48,14 @@ back is filled by its abilities rather than ending halfway down. On the tape, Si
 of the card and its topics are pills too. The polaroid's bar sits at the top, with the caption
 centred and larger below it. The slide's plate is foil rather than a flat colour. The listing's
 channel number, already in the bar, is visually hidden. The liner's principles get room under each
-heading and looser leading.
+heading. Every heading, gap and paragraph in it is a whole number of lines, so the scrolling box
+ends on a whole line at rest. The polaroid's back is the back of a print: the place large at the top
+and the inscription written on ruled lines that run to the foot of the card. Side B's stack on the
+tape is one row per tool, label left and pill right.
 
-Small type has a floor of 10px on a phone (badge, footer, rank).
+Small type that Foil sets has a floor of 10px (badge, footer, rank, name bar, "Open to work"). Some
+labels at 9px come from the shared card styles, not from Foil: the "Turn back" button, the category,
+the stack labels (`dt`), back meta lines, dates and the link buttons.
 
 ## Motion
 
