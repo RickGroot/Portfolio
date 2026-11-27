@@ -723,7 +723,25 @@ html[data-skin='foil']
 	:is(.tracks, .queue, .points, .feats, .eps, .record, .principles)
 	> li
 	+ li {
+	position: relative;
+	border-top: 1px solid transparent;
+}
+
+/* The dotted rule is drawn on the border's line, a little clear of the pip. */
+html[data-skin='foil']
+	.back
+	:is(.tracks, .queue, .points, .feats, .eps, .record, .principles)
+	> li
+	+ li::after {
+	content: '';
+	position: absolute;
+	inset: -1px 0 auto 0.6cqw;
 	border-top: 1px dotted color-mix(in oklab, currentColor 45%, transparent);
+}
+
+/* Clear of the last row, the cast's progress bar. */
+html[data-skin='foil'] .back .tv .timeline {
+	margin-top: 1cqw;
 }
 
 /* The highlight lists take the back's spare height: the rows grow (up to a
@@ -1112,12 +1130,21 @@ html[data-skin='foil'] .back .mount .plate h2 {
 	overflow-wrap: anywhere;
 }
 
-/* Forced colours drop box-shadows and gradients, so the window and the text box lose their edges:
-   they get an outline instead, in the system's text colour. The polaroid's ruled lines are
-   decoration and go; its text stays. */
+/* Forced colours drop box-shadows and gradients, so the window, the text box and the plate's inner
+   frame lose their edges: they get an outline instead, in the system's text colour. Where the plate
+   is the whole frame (ticket, player), the outline sits on the frame's inner edge. The polaroid's
+   ruled lines are decoration and go; its text stays. */
 @media (forced-colors: active) {
 	html[data-skin='foil'] .sk-plate::after,
-	html[data-skin='foil'] .slot:not(.player, .ticket, .liner) .sk-plate::before {
+	html[data-skin='foil'] .sk-plate::before {
 		outline: 1px solid CanvasText;
+	}
+
+	html[data-skin='foil'] .ticket .sk-plate::before {
+		outline-offset: -1.1cqw;
+	}
+
+	html[data-skin='foil'] .player .sk-plate::before {
+		outline-offset: -1.3cqw;
 	}
 }

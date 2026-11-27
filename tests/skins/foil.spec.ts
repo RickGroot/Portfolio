@@ -60,31 +60,46 @@ function liner(slot: import('@playwright/test').Locator) {
 	});
 }
 
-for (const width of [320, 390, 1440]) {
+/** The widths the whole-line fit was measured at, phone to wide desktop. */
+const WIDTHS = [320, 360, 390, 414, 480, 768, 1024, 1280, 1440, 1920];
+
+/** Offsets are whole pixels, so a reading is good to about 0.7px; "within a pixel" is the promise. */
+const PX = 1;
+
+for (const width of WIDTHS) {
 	test(`${width}px: How I work's back ends on a whole line at rest`, async ({ page }) => {
 		await ready(page, width);
 		const m = await liner(await open(page, '[data-card="how-i-work"]'));
 		expect(m.scrollTop).toBe(0);
-		const sliced = m.lines.filter(([top, bottom]) => top < m.edge - 1.5 && bottom > m.edge + 1.5);
+		const sliced = m.lines.filter(([top, bottom]) => top < m.edge - PX && bottom > m.edge + PX);
 		expect(sliced, 'a line cut by the bottom edge').toEqual([]);
-		const lastWhole = Math.max(...m.lines.filter(([, b]) => b <= m.edge + 1.5).map(([, b]) => b));
-		expect(Math.abs(m.edge - lastWhole)).toBeLessThanOrEqual(1.5);
+		const lastWhole = Math.max(...m.lines.filter(([, b]) => b <= m.edge + PX).map(([, b]) => b));
+		expect(Math.abs(m.edge - lastWhole)).toBeLessThanOrEqual(PX);
 	});
 
-	test(`${width}px: each dotted rule on How I work has the first item's air above and below`, async ({
+	test(`${width}px: each dotted rule on How I work has three quarters of a line above and below`, async ({
 		page,
 	}) => {
 		await ready(page, width);
 		const { lh, items } = await liner(await open(page, '[data-card="how-i-work"]'));
 		expect(items.length).toBeGreaterThan(1);
-		const air = items[0]!.pad;
-		expect(air).toBeGreaterThanOrEqual(0.5 * lh);
+		const air = 0.75 * lh;
+		expect(Math.abs(items[0]!.pad - air), 'air above the first heading').toBeLessThanOrEqual(1.5);
 		for (const [i, item] of items.entries()) {
 			if (i === 0) continue;
-			const above = item.top - items[i - 1]!.bottom;
-			const below = item.pad - 1; // the rule is the item's 1px top border
-			expect(Math.abs(above - air), `air above rule ${i}`).toBeLessThanOrEqual(1.5);
-			expect(Math.abs(below - air), `air below rule ${i}`).toBeLessThanOrEqual(1.5);
+			// The 1px rule takes no space: paragraph to heading is a line and a half, and the rule's
+			// middle sits half a pixel off the centre of it. Each reading is rounded to a whole pixel;
+			// the air above rests on three of them (the paragraph's top and height, the item's top).
+			const prev = items[i - 1]!.bottom;
+			const span = item.top + item.pad - prev;
+			const rule = item.top + 0.5;
+			expect(Math.abs(span - 2 * air), `paragraph to heading at rule ${i}`).toBeLessThanOrEqual(
+				1.5,
+			);
+			expect(Math.abs(rule - prev - air), `air above rule ${i}`).toBeLessThanOrEqual(2);
+			expect(Math.abs(item.top + item.pad - rule - air), `air below rule ${i}`).toBeLessThanOrEqual(
+				1.5,
+			);
 		}
 	});
 }
@@ -96,46 +111,88 @@ test('the highlight lists draw one dotted rule between rows and none under them'
 	const lists = ['.tracks', '.eps', '.queue', '.points', '.record', '.feats', '.principles'];
 	for (const list of lists) {
 		const slot = await open(page, `[data-card]:has(.back ${list})`);
-		const rules = await slot.evaluate(
+		const rows = await slot.evaluate(
 			(el, list) =>
-				[...el.querySelectorAll(`.back ${list} > li`)].map((li) => {
+				[...el.querySelectorAll<HTMLElement>(`.back ${list} > li`)].map((li) => {
+					const rule = getComputedStyle(li, '::after');
 					const c = getComputedStyle(li);
-					return `${c.borderTopStyle} ${c.borderBottomStyle}`;
+					return {
+						rule: rule.content === 'none' ? 'none' : rule.borderTopStyle,
+						top: c.borderTopStyle === 'none' || c.borderTopColor === 'rgba(0, 0, 0, 0)',
+						bottom: c.borderBottomStyle,
+						// The rule starts clear of the pip (the left border) rather than on its edge.
+						inset: rule.content === 'none' ? 0 : parseFloat(rule.left),
+					};
 				}),
 			list,
 		);
-		expect(rules.length, list).toBeGreaterThan(1);
-		expect(rules[0], list).toBe('none none');
-		for (const r of rules.slice(1)) expect(r, list).toBe('dotted none');
+		expect(rows.length, list).toBeGreaterThan(1);
+		for (const [i, r] of rows.entries()) {
+			expect(r.rule, `${list} row ${i}`).toBe(i === 0 ? 'none' : 'dotted');
+			expect(r.top, `${list} row ${i}: no visible top border`).toBe(true);
+			expect(r.bottom, `${list} row ${i}`).toBe('none');
+			if (i > 0) expect(r.inset, `${list} row ${i}`).toBeGreaterThanOrEqual(1);
+		}
 		await page.keyboard.press('Escape');
 		await page.waitForTimeout(300);
 	}
 });
 
+/** Every card's plate edges: each shown pseudo-element, its box-shadow and its outline. */
+function edges(page: Page) {
+	return page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('[data-card]')].flatMap((slot) => {
+			const plate = slot.querySelector('.sk-plate');
+			if (!plate) return [];
+			return ['::before', '::after'].flatMap((pseudo) => {
+				const c = getComputedStyle(plate, pseudo);
+				if (c.display === 'none' || c.content === 'none') return [];
+				return [
+					{
+						card: `${slot.dataset.card} (${[...slot.classList].find((k) => k !== 'slot')}) ${pseudo}`,
+						type: [...slot.classList].find((k) => k !== 'slot')!,
+						shadow: c.boxShadow !== 'none',
+						outline: `${c.outlineStyle} ${c.outlineWidth}`,
+					},
+				];
+			});
+		}),
+	);
+}
+
 test.describe('forced colours', () => {
 	test.use({ forcedColors: 'active' });
 
-	test('the window and the text box keep an edge in the system text colour', async ({ page }) => {
+	test('every edge of every plate keeps an outline in the system text colour', async ({ page }) => {
 		await ready(page, 1366);
-		const slot = page.locator('[data-card]:not(.player, .ticket, .liner)').first();
-		const edges = await slot.evaluate((el) => {
-			const plate = el.querySelector('.sk-plate')!;
-			const pick = (pseudo: string) => {
-				const c = getComputedStyle(plate, pseudo);
-				return `${c.outlineStyle} ${c.outlineWidth}`;
-			};
-			return { window: pick('::after'), box: pick('::before') };
-		});
-		expect(edges).toEqual({ window: 'solid 1px', box: 'solid 1px' });
+		const all = await edges(page);
+		// Every card type, including the ones whose plate is the whole frame.
+		for (const type of [
+			'player',
+			'ticket',
+			'liner',
+			'tape',
+			'cast',
+			'article',
+			'sleeve',
+			'polaroid',
+			'listing',
+			'slide',
+		])
+			expect(
+				all.some((e) => e.type === type),
+				type,
+			).toBe(true);
+		for (const e of all) expect(e.outline, e.card).toBe('solid 1px');
 	});
 });
 
-test('without forced colours the window and the text box have no outline', async ({ page }) => {
+test('without forced colours the plate edges are box-shadows, with no outline', async ({
+	page,
+}) => {
 	await ready(page, 1366);
-	const plate = page.locator('[data-card]:not(.player, .ticket, .liner) .sk-plate').first();
-	const styles = await plate.evaluate((el) => [
-		getComputedStyle(el, '::after').outlineStyle,
-		getComputedStyle(el, '::before').outlineStyle,
-	]);
-	expect(styles).toEqual(['none', 'none']);
+	for (const e of await edges(page)) {
+		expect(e.shadow, e.card).toBe(true);
+		expect(e.outline.split(' ')[0], e.card).toBe('none');
+	}
 });
