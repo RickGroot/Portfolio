@@ -45,6 +45,10 @@ The fronts differ in three ways:
   `pointer-events: none` (`tests/skins/leadsheet.spec.ts`).
 - **Short backs end in empty staves.** Faint whole staves fill the space between the last text
   and the links, and shrink to nothing on a full back, so no back is top-loaded.
+- **The liner ends on a whole line.** How I work scrolls, but at rest its page ends between two
+  lines: every row is one whole-pixel body line, and a spacer under the title takes the
+  remainder (`tests/skins/leadsheet.spec.ts`).
+- **The period sits on the role's line**, so the meta under the title reads as one row.
 
 ## Font
 

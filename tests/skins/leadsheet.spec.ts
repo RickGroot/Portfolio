@@ -45,3 +45,37 @@ test('a mouse click on a taped photo turns the card', async ({ page }) => {
 		await expect(slot).not.toHaveClass(/is-flipped/);
 	}
 });
+
+/**
+ * The How I work liner scrolls, but at rest its visible page must end between two lines, not
+ * through one: the skin sizes a spacer so the bottom edge falls on the line grid.
+ */
+for (const width of [340, 390, 1024, 1440]) {
+	test(`the liner ends on a whole line at rest, ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-skin', 'leadsheet');
+		await page.evaluate(() => document.fonts.ready);
+		// Layout boxes, not the tilted screen boxes.
+		await page.addStyleTag({
+			content:
+				'*,*::before,*::after{transform:none!important;rotate:none!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important}',
+		});
+		const sliced = await page.evaluate(() => {
+			const s = document.querySelector<HTMLElement>('.back .bb.scroll')!;
+			const bottom = s.getBoundingClientRect().top + parseFloat(getComputedStyle(s).height);
+			const cut: string[] = [];
+			for (const el of s.querySelectorAll('h2, h3, p')) {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				for (const r of range.getClientRects()) {
+					// 1px of tolerance: the top of a line's content area is above its ink.
+					if (r.top < bottom - 1 && r.bottom > bottom + 1) cut.push(el.textContent.slice(0, 30));
+				}
+			}
+			return { cut, hidden: s.scrollHeight - s.clientHeight };
+		});
+		expect(sliced.cut, 'a line is sliced by the bottom edge').toEqual([]);
+		expect(sliced.hidden, 'the liner still scrolls').toBeGreaterThan(0);
+	});
+}

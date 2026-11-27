@@ -239,12 +239,14 @@ html[data-skin='leadsheet'] {
 
 	& .sk-period {
 		grid-area: p;
-		align-self: end;
+		/* On the role's line, so the meta reads as one row under the title. */
+		align-self: first baseline;
 		font: italic 400 max(0.6875rem, 3.3cqw) / 1.3 var(--sans);
 	}
 
 	& .sk-role {
 		grid-area: r;
+		align-self: first baseline;
 		justify-self: end;
 		text-align: right;
 		font: 600 max(0.6875rem, 3.5cqw) / 1.25 var(--sans);
@@ -789,7 +791,7 @@ html[data-skin='leadsheet'] {
 	& .back .jcard .sides {
 		grid-template-rows: auto 1fr;
 		/* A little more room for Side B, so its heading holds one line. */
-		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 	}
 
 	& .back .jcard .sides section {
@@ -846,18 +848,56 @@ html[data-skin='leadsheet'] {
 
 	/* How I work: three long paragraphs, set loose. The liner scrolls on every skin (the
 	   remote's Down scrolls it first), so it scrolls by a page's worth, never by a few
-	   clipped pixels. */
-	& .back .scroll .principles {
-		gap: 4.4cqw;
+	   clipped pixels. At rest the page must end on a whole line: every row below the
+	   title is one body line (--leadsheet-line) tall, and the space between the title and the
+	   list takes up the remainder, so the bottom edge falls between two lines. */
+	& .back .bb.scroll {
+		--leadsheet-line: round(1.55em, 1px);
+		gap: 0;
+		padding-bottom: round(4cqw, 1px);
 	}
 
-	& .back .scroll .principles p {
-		line-height: 1.55;
+	& .back .bb.scroll .disp {
+		line-height: calc(var(--leadsheet-line) * 2);
+	}
+
+	/* The remainder: the box's height (100%, its content box, plus the bottom padding,
+	   less the list's margin) modulo one line. */
+	& .back .bb.scroll::before {
+		content: '';
+		flex: none;
+		order: 1;
+		height: mod(100% + round(4cqw, 1px) - var(--leadsheet-line) * 0.5, var(--leadsheet-line));
+	}
+
+	& .back .scroll .principles {
+		order: 2;
+		margin-top: calc(var(--leadsheet-line) * 0.5);
+		gap: var(--leadsheet-line);
+	}
+
+	& .back .scroll .principles :is(h3, p) {
+		line-height: var(--leadsheet-line);
+	}
+
+	/* Floated, so the mark cannot make the heading's line taller than one line. */
+	& .back .scroll .principles h3::before {
+		float: left;
+		height: min(max(15px, 5cqw), var(--leadsheet-line));
+		margin-top: calc((var(--leadsheet-line) - min(max(15px, 5cqw), var(--leadsheet-line))) / 2);
 	}
 
 	& .back :is(.clip, .scroll) .disp {
 		text-wrap: balance;
 	}
+}
+
+/* The liner's body line. Registered, so `1.55em` is resolved once, on the body, and the
+   title and headings inherit that length rather than their own em. */
+@property --leadsheet-line {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
 }
 
 /* Motion: never when asked to keep still. The shared rules stop .is-seen too; this is the belt. */
