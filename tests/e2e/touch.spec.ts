@@ -38,6 +38,17 @@ async function send(turn: Locator, type: string, at: At, pointerType = 'touch'):
 const prop = (slot: Locator, name: string): Promise<string> =>
 	slot.evaluate((el, n) => (el as HTMLElement).style.getPropertyValue(n), name);
 
+/** The lean the look asks for: its `--tilt`, read as src/scripts/skin.ts reads it. */
+const tiltOf = (page: Page): Promise<number> =>
+	page.evaluate(() => {
+		const t = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tilt'));
+		return Number.isFinite(t) ? t : 14;
+	});
+
+/** Which way a card leans about its upright axis: 1 to the right, -1 to the left, 0 level. */
+const leanOf = async (slot: Locator): Promise<number> =>
+	Math.sign(parseFloat(await prop(slot, '--ry')) || 0) || 0;
+
 async function firstCard(page: Page) {
 	await page.goto('/');
 	await page.waitForTimeout(900); // the deal
@@ -86,6 +97,10 @@ test('a finger that rests on a card leans it, a rub moves the lean, letting go l
 	page,
 }) => {
 	const { slot, turn, left, right } = await firstCard(page);
+	// Toward the finger, as far as the look asks. A look may ask for none
+	// (`--tilt: 0`): its card is pressed and its gloss follows, but it stays level.
+	const tilt = await tiltOf(page);
+	const [toRight, toLeft] = tilt > 0 ? [1, -1] : tilt < 0 ? [-1, 1] : [0, 0];
 
 	// Not at once: a scroll that starts here would rock the card. Read in the
 	// same task as the press, so the hold cannot run out in between.
@@ -106,17 +121,54 @@ test('a finger that rests on a card leans it, a rub moves the lean, letting go l
 	}, right);
 	expect(atOnce).toBe(false);
 	await expect(slot).toHaveClass(/is-pressed/);
-	expect(parseFloat(await prop(slot, '--ry'))).toBeGreaterThan(0);
+	expect(await leanOf(slot)).toBe(toRight);
 	expect(parseFloat(await prop(slot, '--mx'))).toBeGreaterThan(60);
 
 	await send(turn, 'pointermove', left);
-	expect(parseFloat(await prop(slot, '--ry'))).toBeLessThan(0);
+	expect(await leanOf(slot)).toBe(toLeft);
 	expect(parseFloat(await prop(slot, '--mx'))).toBeLessThan(40);
 
 	await send(turn, 'pointerup', left);
 	await expect(slot).not.toHaveClass(/is-pressed/);
 	expect(await prop(slot, '--ry')).toBe('');
 	expect(await prop(slot, '--rx')).toBe('');
+	await expect(slot).not.toHaveClass(/is-flipped/);
+});
+
+test('a look that asks for no lean stays level under a finger, and still takes the press', async ({
+	page,
+}) => {
+	// `--tilt: 0` is a look's to set (docs/card-system.md, "Tokens a skin may set").
+	// Set on the root, where it beats any sheet, so every look runs this path.
+	// An init script runs before the parser has made <html>: wait for it.
+	await page.addInitScript(() => {
+		const level = (): boolean => {
+			const root = document.documentElement as HTMLElement | null;
+			root?.style.setProperty('--tilt', '0');
+			return !!root;
+		};
+		if (level()) return;
+		const seen = new MutationObserver(() => {
+			if (level()) seen.disconnect();
+		});
+		seen.observe(document, { childList: true });
+	});
+	const { slot, turn, left, right } = await firstCard(page);
+	expect(await tiltOf(page)).toBe(0);
+
+	await send(turn, 'pointerdown', right);
+	await expect(slot).toHaveClass(/is-pressed/);
+	expect(parseFloat(await prop(slot, '--ry'))).toBe(0);
+	expect(parseFloat(await prop(slot, '--rx'))).toBe(0);
+	expect(parseFloat(await prop(slot, '--mx'))).toBeGreaterThan(60);
+
+	await send(turn, 'pointermove', left);
+	expect(parseFloat(await prop(slot, '--ry'))).toBe(0);
+	expect(parseFloat(await prop(slot, '--mx'))).toBeLessThan(40);
+
+	await send(turn, 'pointerup', left);
+	await expect(slot).not.toHaveClass(/is-pressed/);
+	expect(await prop(slot, '--ry')).toBe('');
 	await expect(slot).not.toHaveClass(/is-flipped/);
 });
 

@@ -276,7 +276,7 @@ does not flash vamp's colour. Set these colours in `palette.json`, not in CSS, o
 
 Each has a fallback, so a skin that sets none renders as vamp. Set them under `html[data-skin=NAME]`
 (or on a format): `--ar`, `--w`, `--radius`, `--rule`, `--drop` (shadow offset), `--shadow-filter`
-(blur), `--tilt` (degrees of lean toward a mouse, default 14), `--title-size` (set on a card or a title: replaces the fitted `cqw` size of every title),
+(blur), `--tilt` (degrees of lean toward a mouse or a resting finger, default 14; 0 keeps the cards level, and the press and the gloss still follow), `--title-size` (set on a card or a title: replaces the fitted `cqw` size of every title),
 `--flip-time`, `--flip-origin`, `--flip-from` and `--flip-to` (a skin's `flip` sets these; the
 `left-hinge` flip is `--flip-origin:0 50%`, `--flip-from:translateX(0) rotateY(0deg)`,
 `--flip-to:translateX(100%) rotateY(-180deg)`, so the back lands inside its slot, not one width to the
