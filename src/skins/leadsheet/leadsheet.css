@@ -987,10 +987,13 @@ html[data-skin='leadsheet'] {
 
 	/* ---- an article: a chord chart, slashes on one line per row ----------- */
 	& .slot[data-kind='article'] .sk-fx {
-		/* The chart ends on a whole row, never a sliver of the next one: at most as tall as
-		   the rows that fit (the area less the band's margins). Without round() this is
-		   dropped and the band fills its area as before. */
-		max-height: round(down, 100% - 7cqw, 6.8cqw);
+		/* The chart ends on a whole row, never a sliver of the next one. A row is slashes in
+		   its top half and blank below, so the band stops halfway down the last row's blank
+		   half (1.7cqw short of the next row): layout rounds a length up by a fraction of a
+		   pixel, and at 2x that fraction is a device pixel of the next row's slashes.
+		   The area less the band's margins (7cqw), plus that 1.7cqw, in whole rows, less 1.7cqw.
+		   Without round() this is dropped and the band fills its area as before. */
+		max-height: calc(round(down, 100% - 5.3cqw, 6.8cqw) - 1.7cqw);
 		background:
 			conic-gradient(from 270deg at 1px 3.4cqw, var(--ink) 0 90deg, transparent 0) 0 0 / 25% 6.8cqw,
 			conic-gradient(from 270deg at 1px 3.4cqw, var(--ink) 0 90deg, transparent 0) 100% 0 / 1px

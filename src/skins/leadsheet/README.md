@@ -52,8 +52,9 @@ The fronts differ in three ways:
   sets or reads it.
 - **The whole-line rules need `round()` and `mod()`.** They sit under `@supports`. A browser
   without them gets the shared liner: it scrolls the same, but its page may stop through a line.
-  The article's chord chart is capped at whole rows with `round()` too; without it the chart fills
-  its space and may show a sliver of a row at the foot.
+  The article's chord chart is capped at whole rows with `round()` too, ending in the blank half of
+  its last row so no sliver of the next one shows at 2x (`tests/skins/leadsheet.spec.ts`); without
+  `round()` the chart fills its space and may show a sliver of a row at the foot.
 - **The period sits on the role's line**, so the meta under the title reads as one row. Its
   column is as wide as the period, so a long role wraps and the period never does. The tape gives
   Side B a little less room than Side A, enough to keep both headings on one line at 320px
