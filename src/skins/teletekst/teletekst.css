@@ -339,6 +339,10 @@ html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
 	align-self: start;
 	-webkit-line-clamp: 9;
 	line-height: calc(var(--row) * 1.3);
+	/* Never into the keys: the box stops at the last whole line that fits its row (the top margin
+	   may borrow the keys' own margin below). */
+	max-height: round(down, 100%, var(--row) * 1.3);
+	overflow: hidden;
 }
 
 html[data-skin='teletekst'] .slot[data-format='article'] .sk-title {
@@ -364,22 +368,29 @@ html[data-skin='teletekst'] .slot[data-format='liner'] .card.front > ol {
 	grid-column: 1 / -1;
 	align-self: start;
 	justify-self: start;
+	align-self: stretch;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-evenly;
 	width: calc(200cqw - 4 * var(--pad));
-	margin: calc(var(--row) * 0.8) calc(-100cqw + 3 * var(--pad)) 0 var(--pad);
+	margin: 0 calc(-100cqw + 3 * var(--pad)) 0 var(--pad);
 	padding: 0;
 	list-style: none;
+	background: none;
 	font: inherit;
 	font-size: calc(var(--row) * 2);
-	line-height: calc(var(--row) * 2);
+	line-height: calc(var(--row) * 2.5);
 	transform: scaleX(0.5);
 	transform-origin: 0 0;
 }
 
-/* The shared li starts at width 0 and its typing animation grows it; with that off it needs a width. */
+/* The shared li starts at width 0 and its typing animation grows it; with that off it needs a width.
+   Its fixed row height would cut the double-height descenders, so the line height sets it instead. */
 html[data-skin='teletekst'] .slot[data-format='liner'] .card.front > ol li {
 	display: -webkit-box;
 	width: auto;
-	margin: 0 0 calc(var(--row) * 0.8);
+	height: auto;
+	margin: 0;
 	padding: 0;
 	border: 0;
 	font: inherit;
@@ -411,7 +422,7 @@ html[data-skin='teletekst'] .sk-siblings::after {
 	white-space: normal;
 	overflow-wrap: anywhere;
 	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
+	-webkit-line-clamp: 3;
 	width: auto;
 	height: auto;
 	padding: 0.1em 0.5ch;
@@ -433,6 +444,22 @@ html[data-skin='teletekst'] .sk-siblings::after {
 	content: '';
 	grid-column: 4;
 	background: var(--cyan);
+}
+
+/* A clipping's siblings are article titles, too long for a key: each gets a full-width row of
+   up to two lines, and the cyan key runs down beside them. */
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-plate > .sk-siblings {
+	grid-template-columns: minmax(0, 1fr) 2ch;
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-siblings li {
+	grid-column: 1;
+	-webkit-line-clamp: 2;
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-siblings::after {
+	grid-column: 2;
+	grid-row: 1 / span 3;
 }
 
 /* ---------- P100: the player card is the index page ---------- */
@@ -630,8 +657,13 @@ html[data-skin='teletekst'] .go:hover {
 
 /* ---------- Backs that hold little: larger type, then a block-graphics band at the foot ---------- */
 
-html[data-skin='teletekst'] .back .bb p {
+html[data-skin='teletekst'] .back .bb :is(p, li) {
 	text-wrap: pretty;
+}
+
+/* The years are set smaller than the names; they share the names' baseline. */
+html[data-skin='teletekst'] .back .stats .record li {
+	align-items: baseline;
 }
 
 /* Two rows of mosaic blocks in the family's colour, as a teletext page ends in a graphics row. */
@@ -678,9 +710,21 @@ html[data-skin='teletekst'] .back .bb.jcard::after {
 	margin: 0;
 }
 
-/* A polaroid's back holds two or three lines: its graphics band is two rows deep. */
+/* A polaroid's back holds two or three lines, so its band takes the free space: two rows of
+   checker at the foot, then blocks thinning out row by row above it, a teletext fade. */
 html[data-skin='teletekst'] .back .bb.photoback::after {
-	height: calc(var(--row) * 2);
+	flex: 1 0 calc(var(--row) * 2);
+	height: auto;
+	margin-top: 0;
+	background:
+		conic-gradient(var(--tt-fam) 25%, transparent 0 50%, var(--tt-fam) 0 75%, transparent 0) 0
+			100% / calc(var(--row) * 2) calc(var(--row) * 2) repeat-x,
+		conic-gradient(at var(--row) var(--row), transparent 75%, var(--tt-fam) 0) 0
+			calc(100% - var(--row) * 2) / calc(var(--row) * 2) calc(var(--row) * 2) repeat-x,
+		conic-gradient(at var(--row) var(--row), transparent 75%, var(--tt-fam) 0) var(--row)
+			calc(100% - var(--row) * 4) / calc(var(--row) * 4) calc(var(--row) * 2) repeat-x,
+		conic-gradient(at var(--row) var(--row), transparent 75%, var(--tt-fam) 0) calc(var(--row) * 3)
+			calc(100% - var(--row) * 6) / calc(var(--row) * 8) calc(var(--row) * 2) repeat-x;
 }
 
 html[data-skin='teletekst'] .back .bb.entry:has(.links)::after {
@@ -748,6 +792,12 @@ html[data-skin='teletekst'] .back .cover .explain {
 html[data-skin='teletekst'] .back .cover .feats {
 	gap: calc(var(--row) * 0.25);
 	font-size: max(0.6875rem, 3.4cqw);
+}
+
+/* A highlight that wraps hangs under its text, not under the + marker (two cells). */
+html[data-skin='teletekst'] .back .cover .feats li {
+	padding-left: 2ch;
+	text-indent: -2ch;
 }
 
 html[data-skin='teletekst'] .back .cover .credits {

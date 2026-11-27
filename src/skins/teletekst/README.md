@@ -61,22 +61,31 @@ chips are blue with white text and the chosen one yellow with black.
   to keep a photo or a screenshot recognisable while it still reads as blocks. No images in the
   skin.
 - **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys,
-  each with a black edge so a key in the page's own colour still shows. A label wraps to two lines
-  before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to put
-  on it, so it gives its width to the other three.
+  each with a black edge so a key in the page's own colour still shows. A label wraps to three
+  lines before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to
+  put on it, so it gives its width to the other three. On a clipping the keys are article titles,
+  too long for a third of the row, so each takes a full-width row of up to two lines and the cyan
+  key runs down beside them.
 - **Index.** On the player's page, a title too long for its row ends in an ellipsis before the
   page number.
 - **Text pages.** A clipping has no picture, so its summary takes the page (up to nine lines, at
-  1.3 rows) and its title up to three. How I work prints its three lines in double height, like a
-  title.
+  1.3 rows) and its title up to three. The summary stops at the last whole line that fits above
+  the keys (`round(down, 100%, line-height)` on its `max-height`), so a long one is cut cleanly
+  rather than running into them. How I work prints its three lines in double height, like a
+  title, spread evenly down the page; the shared ruled lines and fixed row height are off, since
+  they would cut the double-height descenders.
 - **Backs.** White, with the header as a teletext row in the family's colour (a black turn-back
   key, the catalogue number, `2/2`). Headings and labels are blue, body black. Pigment bands keep
   their solved `--on-field` text. Under 340px of card the back's body lines tighten to 1.15, since
   the text there sits on its 10px floor.
 - **Short backs.** A polaroid, tape or listing back holds little, so its text is set larger and the
-  page ends in a band of mosaic blocks in the family's colour (two rows deep on a polaroid). The
-  tape puts each label above its value. Vamp's credits are one column and its note sits flush. A
-  slide's label is a black teletext row, label and value on one baseline.
+  page ends in a band of mosaic blocks in the family's colour. On a polaroid, which holds two or
+  three lines, the band takes the free space: two rows of checker at the foot, then blocks
+  thinning out row by row above it, a teletext fade. The tape puts each label above its value.
+  Vamp's credits are one column and its note sits flush; a highlight that wraps hangs under its
+  text, not under the `+`. A slide's label is a black teletext row, label and value on one
+  baseline. In the track record the smaller years share the names' baseline. Back paragraphs and
+  list items use `text-wrap: pretty` against a lone last word.
 
 ## Limits
 
