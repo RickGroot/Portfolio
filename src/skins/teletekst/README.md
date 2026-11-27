@@ -65,19 +65,23 @@ chips are blue with white text and the chosen one yellow with black.
   lines before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to
   put on it, so it gives its width to the other three. On a clipping the keys are article titles,
   too long for a third of the row, so each takes a full-width row of up to two lines and the cyan
-  key runs down beside them.
+  key runs down beside them. Key labels are floored at 10px, like the backs.
 - **Index.** On the player's page, a title too long for its row ends in an ellipsis before the
   page number.
 - **Text pages.** A clipping has no picture, so its summary takes the page (up to nine lines, at
   1.3 rows) and its title up to three. The summary stops at the last whole line that fits above
   the keys (`round(down, 100%, line-height)` on its `max-height`), so a long one is cut cleanly
-  rather than running into them. How I work prints its three lines in double height, like a
-  title, spread evenly down the page; the shared ruled lines and fixed row height are off, since
-  they would cut the double-height descenders.
+  rather than running into them. A cut summary ends in a continuation mark, three mosaic blocks at
+  the foot of its last line; a cover that follows the last word hides the mark when the text ends
+  in the box. A browser without `round()` keeps the summary to three lines instead. How I work
+  prints its three lines in double height, like a title, spread evenly down the page and balanced
+  so no word sits alone; the shared ruled lines and fixed row height are off, since they would cut
+  the double-height descenders.
 - **Backs.** White, with the header as a teletext row in the family's colour (a black turn-back
   key, the catalogue number, `2/2`). Headings and labels are blue, body black. Pigment bands keep
   their solved `--on-field` text. Under 340px of card the back's body lines tighten to 1.15, since
-  the text there sits on its 10px floor.
+  the text there sits on its 10px floor. How I work names each principle in blue at the size of
+  its text, never smaller.
 - **Short backs.** A polaroid, tape or listing back holds little, so its text is set larger and the
   page ends in a band of mosaic blocks in the family's colour. On a polaroid, which holds two or
   three lines, the band takes the free space: two rows of checker at the foot, then blocks
