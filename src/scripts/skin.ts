@@ -100,7 +100,7 @@ export function clearPointer(slot?: HTMLElement): void {
  * data-skin, waits for the skin's fonts, then fits the backs again, because
  * a skin changes the size of every back's text.
  */
-export function initSkins(fitAll: () => void): void {
+export function initSkins(fitAll: () => void, toFronts: () => void): void {
 	readSkin();
 	const group = document.querySelector<HTMLElement>('.skins');
 	const chips = group ? [...group.querySelectorAll<HTMLButtonElement>('[data-skin-choice]')] : [];
@@ -121,6 +121,10 @@ export function initSkins(fitAll: () => void): void {
 			if (e && !(await load(e))) return; // the sheet failed: stay on the current skin
 			if (mine !== turn) return; // a later choice took over while this one loaded
 			root.setAttribute('data-skin', name);
+			// A new look starts from the fronts. Focus held on a face that is about to
+			// be turned away goes to the chip first: an inert element drops it to <body>.
+			if (document.activeElement?.closest('.slot')) chip?.focus({ preventScroll: true });
+			toFronts();
 			only(e ? e.href : null);
 			clearPointer();
 			readSkin();

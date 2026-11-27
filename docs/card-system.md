@@ -131,7 +131,15 @@ first, the clippings between them, NOS and Streamz & VTM GO later.
 ## Motion
 
 - **Deal** on load: WAAPI, 520ms, 70ms stagger, only for cards above the fold.
-- **Tilt** with the pointer, at most 7 degrees, with a gloss. Mouse only.
+- **Tilt** with the pointer, at most 7 degrees, with a gloss. A mouse tilts the card it is over.
+- **Press**: a finger or a pen has no hover, so a card leans toward one that rests on its front
+  (`.slot.is-pressed`, with the lift and the gloss a hover gives). Only after 80ms, so a scroll that
+  starts on a card does not rock it: `.turn` is `touch-action: pan-y pinch-zoom`, the browser takes a
+  vertical pan and the card is level again. A sideways rub is the card's own and the lean follows it.
+  The price, accepted: a double tap on a card no longer zooms (any `touch-action` but `auto` or
+  `manipulation` turns that off); a pinch still does.
+- **Seen**: a card gets `.is-seen` once, the first time it is on screen, and keeps it. A card that is
+  dealt gets it when it lands. Nothing in the default look uses it; it is there for a skin's entrance.
 - **Flip** 620ms. **Drag** after 5px; a drag never counts as a click.
 - **Idle loops** are CSS and pause when the card is offscreen (`IntersectionObserver` toggles
   `.is-off`).
@@ -171,6 +179,15 @@ Nothing interactive is nested in anything interactive.
   is `nowrap`, so a back only ever scrolls down, never sideways. Checked on resize, font load and
   when focus enters a card. The scrollbar is thin and in the text colour.
   `tests/e2e/backs.spec.ts` (200% text plus the 1.4.12 spacing).
+- **A scroller says when there is more below.** The liner's back and any `.is-long` body carry
+  `.has-more` for as long as they are not at their end (`more()` in `table.ts`: on a scroll, and
+  wherever `fit()` runs). The shared sheet fades the last lines out with a mask, so it needs no
+  colour and no pseudo-element; at the end the class goes and the last line is whole. Not motion,
+  so it holds under reduced motion and "Pause motion". While the cue shows, the foot of the inset
+  focus ring fades with the text; the other three sides stay. A link inside stops clear of the
+  fade (`scroll-padding-bottom`, which `reveal()` reads too). No fade under forced colours or
+  `prefers-contrast: more`, and none on the torn stub's back, which is its own paper: it carries
+  the class only. `tests/e2e/backs.spec.ts`.
 - **The bar's chips** take the same crop marks, small, round chip and shadow.
 - **The remote.** The arrow keys work like a TV app's focus engine: focus moves to the nearest
   control that way, on any card or in the bar (`nearest()` in `table.ts`). With nothing focused,
@@ -281,8 +298,33 @@ in it; the family number is its rank by letter, so with families A, C, M and W, 
 (the deck index, on the player card; each `li` has `data-no`, and `data-current` on the card's own). Do not put anything a reader needs in them.
 
 **Pointer hook.** With `pointer: true`, the hovered card (and only it) gets `--px` and `--py`
-(0 to 100, percent of the card), set on pointer move and removed on leave. Never under reduced motion
-or for touch, and no rAF. Use it for a sheen or a foil.
+(0 to 100, percent of the card), set on pointer move and removed on leave. A card a finger rests on
+gets them too, for as long as it is `.is-pressed`. Never under reduced motion, and no rAF. Use it for
+a sheen or a foil.
+
+**Touch hooks.** A phone has no hover, so two classes on `.slot` stand in for it (see "Motion").
+
+- `.is-pressed`, while a finger or a pen rests on a front: the shared sheet gives it the hover's lift
+  and gloss, and the slot carries `--rx`, `--ry`, `--mx`, `--my`, `--mxn` (and `--px`, `--py` with
+  `pointer: true`) exactly as under a mouse. A rule a skin hangs on `:hover`, or puts inside
+  `@media (hover: hover)`, does not reach a phone: give it an `.is-pressed` twin outside the media
+  query. Never set under reduced motion or a paused table.
+- `.is-seen`, once per card and never removed: hang an entrance on it as an `animation` that runs
+  from an off state to the card's natural state (`html[data-skin=NAME] .slot.is-seen .x { animation:
+... }`). Never style `:not(.is-seen)`: without the script the class never comes, and the card must
+  be whole. The shared rules already stop it under reduced motion and a paused table, and hold it
+  while the card is off screen, for what is inside the slot only (`.slot *` and its pseudo-elements):
+  do not animate `.slot` itself or `.slot::before`/`::after`. With an `animation-delay`, give it
+  `animation-fill-mode: backwards`, or the card shows whole while it waits. On a switch to your skin the cards already seen play it once more:
+  those in view at once, the others as they are scrolled to.
+
+**Scroll hook.** A back that scrolls and is not at its end carries `.has-more` (on `.bb`, `.np` or
+the torn stub's back), and the shared sheet fades the last lines of `.bb` and `.np` with a mask (not
+the stub's back: that element is its own paper and border). A skin gets that for free. To change it: set `--more` (the fade's height, 2.7em by default), or set `mask: none` (and
+`-webkit-mask: none`) on `html[data-skin=NAME] .back .has-more` and draw your own cue there. A skin
+that resets a back's body (`all: unset`) or masks it for its own reasons loses the shared fade and
+must put a cue back on `.has-more` itself. Never style `:not(.has-more)` as "the end": without the
+script nothing scrolls and the class never comes.
 
 **Families** are in `src/content/families.yaml` (provisional): every card is in one family and a
 family is four cards, or the build fails. The file is shared by every skin; a skin reads the hooks and

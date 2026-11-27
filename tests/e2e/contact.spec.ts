@@ -32,9 +32,22 @@ test('on a phone the bar and the ticket are thumb-sized', async ({ browser }) =>
 	const context = await browser.newContext({ viewport: MOBILE });
 	const page = await context.newPage();
 	await page.goto('/');
-	for (const chip of await page.locator('.bar .chip').all()) {
-		const box = await chip.boundingBox();
-		expect(box?.height ?? 0, await chip.innerText()).toBeGreaterThanOrEqual(44);
+	await page.waitForTimeout(900); // the deal is over: no card is passing over the bar
+	// What a thumb can hit, not what is drawn: a skin chip is drawn 28px high and
+	// reaches 44px (skins.css), so the chip must answer 21px above and below its middle.
+	const reach = await page.locator('.bar .chip').evaluateAll((els) =>
+		els.map((e) => {
+			const r = e.getBoundingClientRect();
+			const x = r.left + r.width / 2;
+			const y = r.top + r.height / 2;
+			const hit = (dy: number): boolean => document.elementFromPoint(x, y + dy) === e;
+			return { label: e.textContent.trim(), width: r.width, tall: hit(-21) && hit(21) };
+		}),
+	);
+	expect(reach.length).toBeGreaterThan(3);
+	for (const r of reach) {
+		expect(r.width, r.label).toBeGreaterThanOrEqual(44);
+		expect(r.tall, `${r.label}: 44px tall to a thumb`).toBe(true);
 	}
 	const ticket = page.locator('.slot.ticket');
 	await ticket.scrollIntoViewIfNeeded();

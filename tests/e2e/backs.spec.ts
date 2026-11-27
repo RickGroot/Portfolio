@@ -26,6 +26,115 @@ for (const w of WIDTHS) {
 }
 
 /**
+ * A back that scrolls says there is more below (`.has-more`), until its end:
+ * there the last line must be whole, so the cue goes. A back that fits never
+ * carries it.
+ */
+for (const w of [375, 1366]) {
+	test(`${w}px: the liner says there is more below, until its end`, async ({ page }) => {
+		await page.setViewportSize({ width: w, height: 900 });
+		await page.goto('/');
+		await page.waitForTimeout(900);
+		const liner = page.locator('[data-card="how-i-work"] .scroll');
+		await expect(liner).toHaveClass(/\bhas-more\b/);
+		expect(
+			await page.locator('.has-more').count(),
+			'only a back that scrolls carries the cue',
+		).toBe(1);
+
+		await liner.evaluate((el) => (el.scrollTop = el.scrollHeight));
+		await expect(liner).not.toHaveClass(/\bhas-more\b/);
+		await liner.evaluate((el) => (el.scrollTop = 0));
+		await expect(liner).toHaveClass(/\bhas-more\b/);
+	});
+}
+
+test('a back that outgrew its card under large text carries the cue too', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 900 });
+	await page.goto('/');
+	await page.waitForTimeout(900);
+	await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+	const vamp = page.locator('[data-card="vamp"]');
+	await vamp.dispatchEvent('focusin');
+	const body = vamp.locator('.bb.is-long');
+	await expect(body).toHaveClass(/\bhas-more\b/);
+	await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
+	await expect(body).not.toHaveClass(/\bhas-more\b/);
+
+	// Back to its own size, it fits again and lets go of both classes.
+	await page.addStyleTag({ content: 'html { font-size: 100% !important }' });
+	await vamp.dispatchEvent('focusin');
+	await expect(vamp.locator('.bb')).not.toHaveClass(/\b(is-long|has-more)\b/);
+});
+
+/** Is the focused control inside its scroller, above the fade while that shows? */
+const clearOfFade = (): string => {
+	const a = document.activeElement;
+	const box = a?.parentElement?.closest<HTMLElement>('.is-long, .scroll');
+	if (!a || !box) return 'focus is not inside a scroller';
+	// The fade's own height, off the mask: not the margin that is meant to clear it.
+	const fade = parseFloat(/([\d.]+)px\)$/.exec(getComputedStyle(box).maskImage)?.[1] ?? '0');
+	const foot = box.getBoundingClientRect().bottom - fade;
+	return a.getBoundingClientRect().bottom <= foot + 1 ? '' : `${a.textContent?.trim()} is faded`;
+};
+
+test('a link the keyboard lands on in a long back stops clear of the fade', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 900 });
+	await page.goto('/');
+	await page.waitForTimeout(900);
+	await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+	const vamp = page.locator('[data-card="vamp"]');
+	await vamp.locator('.turn').focus();
+	await page.keyboard.press('Enter');
+	await expect(vamp.locator('.turn-back')).toBeFocused();
+	const body = vamp.locator('.bb.is-long');
+	expect(
+		await body.evaluate((el) => parseFloat(getComputedStyle(el).scrollPaddingBottom)),
+	).toBeGreaterThan(0);
+	// Every real link sits at the end of its back, where the cue is gone. One
+	// placed mid-way is the case the margin is for: it lands while the fade shows.
+	await body.evaluate((el) => {
+		const a = document.createElement('a');
+		a.href = '#';
+		a.textContent = 'midway';
+		el.children[Math.floor(el.children.length / 2)]?.before(a);
+	});
+	const links = await body.locator('a, button').count();
+	expect(links, 'this back holds links').toBeGreaterThan(1);
+	await page.keyboard.press('Tab'); // the body itself
+	await expect(body).toBeFocused();
+	let underCue = 0;
+	for (let i = 0; i < links; i++) {
+		await page.keyboard.press('Tab');
+		await expect.poll(() => page.evaluate(clearOfFade)).toBe('');
+		if (await body.evaluate((el) => el.classList.contains('has-more'))) underCue++;
+	}
+	expect(underCue, 'a link was focused while the cue showed').toBeGreaterThan(0);
+
+	// Chromium centres what Tab lands on, so the loop above passes without the
+	// margin. A nearest-edge scroll (Firefox's Tab) is where it earns its keep.
+	await body.evaluate((el) => {
+		el.scrollTop = 0;
+		const a = [...el.querySelectorAll('a')].find((x) => x.textContent === 'midway');
+		a?.scrollIntoView({ block: 'nearest' });
+		a?.focus({ preventScroll: true });
+	});
+	await expect(body).toHaveClass(/\bhas-more\b/);
+	expect(await page.evaluate(clearOfFade)).toBe('');
+});
+
+test('the torn stub keeps its paper: the class, but no fade', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 900 });
+	await page.goto('/');
+	await page.waitForTimeout(900);
+	await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+	await page.locator('.stub.fr.tear').click();
+	const bk = page.locator('[data-card="contact"] .stub.bk');
+	await expect(bk).toHaveClass(/\bhas-more\b/);
+	expect(await bk.evaluate((el) => getComputedStyle(el).maskImage)).toBe('none');
+});
+
+/**
  * Larger text must not lose anything (WCAG 1.4.4, 1.4.12): with text at 200%
  * and the 1.4.12 spacing, a back that no longer fits scrolls, and a keyboard
  * can reach it (2.1.1): a tab stop with a name. Nothing is cut off outside a
@@ -131,4 +240,5 @@ test('the remote scrolls a long back, then reaches its links', async ({ page }) 
 	}
 	await expect(vamp.locator('.go').first()).toBeFocused();
 	expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+	await expect.poll(() => page.evaluate(clearOfFade)).toBe('');
 });

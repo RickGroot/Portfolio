@@ -23,11 +23,20 @@ html.skin-pending body {
 	visibility: hidden;
 }
 
-/* The switcher: a radio group of chips in .bar. Without the script it does nothing, so it is not there. */
+/*
+ * The switcher: a radio group of chips in .bar, drawn as one small strip so it
+ * sits under the contact links instead of beside them in weight. The chips
+ * share their rules (no gap, borders overlapped), carry no shadow and are 28px
+ * high; ::before keeps what a thumb can hit at 44px, and the rows are 44px
+ * apart so those areas never overlap (::after is the focus marks, table.css).
+ * The selectors are this long to outrank a skin's own `.chip` rule.
+ * Without the script the switcher does nothing, so it is not there.
+ */
 .skins {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	align-items: center;
+	gap: 16px 0;
 	max-width: 100%;
 }
 
@@ -35,15 +44,38 @@ html:not(.js) .skins {
 	display: none;
 }
 
-.skin-chip {
-	min-height: 44px;
+html .bar .skins .skin-chip {
+	min-height: 28px;
 	min-width: 44px;
-	padding-inline: 10px;
+	margin-inline-end: calc(-1 * var(--rule));
+	padding: 2px 8px;
+	background: transparent;
+	color: inherit; /* the bar's ink, which a skin may set for its paper */
+	border-color: currentColor; /* --ink is the card's ink, lost on a dark table */
+	box-shadow: none;
 }
 
-.skin-chip[aria-checked='true'] {
+/* Nothing to press down: there is no shadow to land on. */
+html .bar .skins .skin-chip:active {
+	translate: none;
+}
+
+.skin-chip::before {
+	content: '';
+	position: absolute;
+	inset: -10px 0;
+}
+
+html .bar .skins .skin-chip[aria-checked='true'] {
 	background: var(--chip-on-bg, var(--ink));
 	color: var(--chip-on-ink, var(--paper));
+	border-color: transparent; /* the fill runs under the border */
+}
+
+/* Focus is the chips' own: lifted, with its shadow, above its neighbours. */
+html .bar .skins .skin-chip:focus-visible {
+	z-index: 1;
+	box-shadow: 5px 5px 0 var(--ink);
 }
 
 .still .skin-chip {

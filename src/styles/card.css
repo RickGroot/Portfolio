@@ -121,6 +121,10 @@
 	background: none;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
+	/* A finger scrolls the page up and down and can still pinch; a sideways */
+	/* rub is the card's own, so it can lean after the finger (table.ts). */
+	/* The price: a double tap on a card no longer zooms. A pinch still does. */
+	touch-action: pan-y pinch-zoom;
 }
 
 .turn:focus-visible {
@@ -338,6 +342,41 @@
 	scrollbar-color: currentColor transparent;
 	/* anywhere, not break-word: it also lowers a flex or grid item's minimum width. */
 	overflow-wrap: anywhere;
+}
+
+/*
+ * A scroller with more below its foot says so (`.has-more`, from table.ts,
+ * for as long as it is not at its end): its last lines fade out, so a line the
+ * edge cuts reads as "this goes on" and not as a fault. A mask, not a painted
+ * gradient: it holds no colour, so it works on any skin's paper, and it takes
+ * no pseudo-element. At the end the class goes and the last line is whole.
+ * No script, no scrollers, no fade. A skin may change `--more` (the height of
+ * the fade) or set `mask: none` and draw its own cue on the same class.
+ *
+ * Only a back's body, which paints nothing of its own. The torn stub's back
+ * carries the class too, but it is its own paper and rule, and a mask would
+ * eat those: it gets no fade here.
+ */
+.back .has-more {
+	-webkit-mask: linear-gradient(to top, transparent, black var(--more, 2.7em));
+	mask: linear-gradient(to top, transparent, black var(--more, 2.7em));
+}
+
+/*
+ * A link the keyboard lands on stops clear of the fade: the browser's own
+ * scroll-into-view keeps this margin, and `reveal()` in table.ts reads it.
+ */
+.back .scroll,
+.back .is-long {
+	scroll-padding-bottom: var(--more, 2.7em);
+}
+
+/* A reader who asked for contrast gets every line at full strength. */
+@media (forced-colors: active), (prefers-contrast: more) {
+	.back .has-more {
+		-webkit-mask: none;
+		mask: none;
+	}
 }
 
 /* The labels on a back grow with the reader's text size, like its body. */
@@ -874,6 +913,21 @@ html:not(.js) .disc {
 	.slot:hover .card::after {
 		opacity: 1;
 	}
+}
+
+/* A finger or a pen has no hover. While one rests on a front the script sets */
+/* .is-pressed, and the card gets the lift and the gloss a hover gives a mouse. */
+.slot.is-pressed {
+	z-index: 3;
+}
+
+.slot.is-pressed .tilt {
+	--lx: -4px;
+	--ly: -4px;
+}
+
+.slot.is-pressed .card::after {
+	opacity: 1;
 }
 
 .slot.is-flipped,

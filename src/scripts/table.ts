@@ -3,8 +3,10 @@
  *
  *   - flip:   a card turns over (click, Enter or Space on its front button).
  *   - tilt:   a card leans toward a mouse, with a gloss that follows it.
+ *   - press:  a finger or a pen has no hover, so a card leans while it is held.
  *   - drag:   a card can be moved about the table, wide screens, mouse only.
  *   - pause:  a card that is off screen stops its idle loops.
+ *   - seen:   a card is marked once, the first time it comes into view.
  *   - deal:   the cards are dealt from a stack when the page opens.
  *   - remote: the arrow keys move focus to the nearest card that way, as on a TV.
  *
@@ -21,6 +23,8 @@
 import { clearPointer, initSkins, skinState } from './skin';
 
 const DRAG_THRESHOLD = 5;
+/** How long a finger rests on a card before it leans: a scroll starts sooner. */
+const PRESS_DELAY = 80;
 const WIDE = '(min-width: 821px)';
 const root = document.documentElement;
 /** Reduced motion, or the visitor pressed "Pause motion". */
@@ -64,10 +68,12 @@ const reveal = (el: HTMLElement | null | undefined): void => {
 	const box = el.parentElement?.closest<HTMLElement>('.is-long, .scroll, .stub.bk');
 	if (box) {
 		// Vertical only: a back turned away is mirrored left to right, not up and down.
+		// The foot keeps the sheet's margin (the fade of `.has-more`) clear.
 		const b = rect(box);
 		const c = rect(el);
+		const foot = b.bottom - (parseFloat(getComputedStyle(box).scrollPaddingBottom) || 0);
 		if (c.top < b.top) box.scrollTop -= b.top - c.top;
-		else if (c.bottom > b.bottom) box.scrollTop += Math.min(c.bottom - b.bottom, c.top - b.top);
+		else if (c.bottom > foot) box.scrollTop += Math.min(c.bottom - foot, c.top - b.top);
 	}
 	const card = el.closest('.slot') ?? el;
 	const fits = rect(card).height <= innerHeight;
@@ -97,6 +103,7 @@ function flip(slot: HTMLElement, flipped: boolean, moveFocus = true): void {
 	slot.classList.toggle('is-flipped', flipped);
 	turn.setAttribute('aria-pressed', String(flipped));
 	// Reset the tilt, so the card does not turn over leaning.
+	slot.classList.remove('is-pressed');
 	slot.style.removeProperty('--rx');
 	slot.style.removeProperty('--ry');
 
@@ -244,6 +251,19 @@ function nearest(
  */
 const SCROLLERS = '.back .bb:not(.scroll), .back .np, .stub.bk';
 const waiting = new WeakSet<HTMLElement>();
+
+/**
+ * A scroller with text below its foot says so: `.has-more`, for as long as it
+ * is not at its end (the same test the remote makes before Down moves on).
+ * The shared sheet fades its last lines out; a skin may draw its own cue.
+ */
+const more = (el: HTMLElement): void => {
+	el.classList.toggle(
+		'has-more',
+		el.matches('.scroll, .is-long') && el.scrollTop + el.clientHeight < el.scrollHeight - 1,
+	);
+};
+
 function fit(slot: HTMLElement): void {
 	for (const el of slot.querySelectorAll<HTMLElement>(SCROLLERS)) {
 		// The stub's back only counts once it is torn off: before that it is a
@@ -282,6 +302,8 @@ function fit(slot: HTMLElement): void {
 			}
 		}
 	}
+	// `.has-more` too: one that stopped being a scroller must let go of it.
+	for (const el of slot.querySelectorAll<HTMLElement>('.scroll, .is-long, .has-more')) more(el);
 }
 
 export function boot(): void {
@@ -303,14 +325,31 @@ export function boot(): void {
 	// focus enters it.
 	const fitAll = (): void => slots.forEach(fit);
 	const grown = new ResizeObserver(fitAll);
-	for (const el of table.querySelectorAll<HTMLElement>(SCROLLERS)) {
+	// The liner too: it is always a scroller, but its cue (`.has-more`) is not.
+	for (const el of table.querySelectorAll<HTMLElement>(`${SCROLLERS}, .back .scroll`)) {
 		grown.observe(el);
 		for (const child of el.children) grown.observe(child);
 	}
 	void document.fonts.ready.then(fitAll);
+	// A scroll does not bubble, so it is caught on the way down. It fires once
+	// a frame at most, and reads and writes only the scroller it came from.
+	table.addEventListener(
+		'scroll',
+		(e) => {
+			if (e.target instanceof HTMLElement) more(e.target);
+		},
+		{ capture: true, passive: true },
+	);
 
 	// ---- the skin switcher: a choice made on the page, and what the active skin asks of us ----
-	initSkins(fitAll);
+	// A skin switch turns every card to its front and puts the stub back, quietly:
+	// focus stays on the chip that was chosen.
+	initSkins(fitAll, () => {
+		for (const slot of slots) {
+			if (slot.classList.contains('is-flipped')) flip(slot, false, false);
+			tear(slot, false, false);
+		}
+	});
 
 	// ---- still: pause every idle loop -------------------------------------
 	const toggle = document.querySelector<HTMLButtonElement>('.still-toggle');
@@ -340,7 +379,7 @@ export function boot(): void {
 		const bk = stubFace(slot, 'bk');
 		if (bk) bk.inert = true;
 	}
-	function tear(slot: HTMLElement, torn: boolean): void {
+	function tear(slot: HTMLElement, torn: boolean, moveFocus = true): void {
 		const fr = stubFace(slot, 'fr');
 		const bk = stubFace(slot, 'bk');
 		if (!fr || !bk || slot.classList.contains('is-torn') === torn) return;
@@ -355,7 +394,7 @@ export function boot(): void {
 			fr.inert = true;
 		} else {
 			fr.inert = false;
-			reveal(fr);
+			if (moveFocus) reveal(fr);
 			bk.inert = true;
 		}
 		fit(slot);
@@ -448,35 +487,77 @@ export function boot(): void {
 		if (slot) fit(slot);
 	});
 
-	// ---- tilt: a mouse only. Touch has no hover to lean toward. ------------
-	table.addEventListener('pointermove', (e) => {
-		if (e.pointerType !== 'mouse' || reduced()) return;
-		const slot = (e.target as Element).closest<HTMLElement>('.slot');
-		if (!slot || slot.classList.contains('is-flipped') || slot.classList.contains('is-dragging')) {
-			return;
-		}
+	// ---- tilt: a card leans toward the pointer, with the gloss -------------
+	const lean = (slot: HTMLElement, clientX: number, clientY: number): void => {
 		const r = rect(slot);
 		// Clamped: on the hover pad around the card the pointer is outside it.
-		const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-		const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+		const x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+		const y = Math.min(1, Math.max(0, (clientY - r.top) / r.height));
 		slot.style.setProperty('--ry', `${((x - 0.5) * skinState.tilt).toFixed(2)}deg`);
 		slot.style.setProperty('--rx', `${((0.5 - y) * skinState.tilt).toFixed(2)}deg`);
 		slot.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
 		slot.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
 		slot.style.setProperty('--mxn', x.toFixed(3));
-		// The skin's own pointer hook, when its meta asks: the hovered card only.
+		// The skin's own pointer hook, when its meta asks: this card only.
 		if (skinState.pointer) {
 			slot.style.setProperty('--px', `${(x * 100).toFixed(1)}%`);
 			slot.style.setProperty('--py', `${(y * 100).toFixed(1)}%`);
 		}
+	};
+	const level = (slot: HTMLElement): void => {
+		slot.style.removeProperty('--rx');
+		slot.style.removeProperty('--ry');
+		clearPointer(slot);
+	};
+
+	// ---- press: a finger or a pen has no hover, so a card leans while it is held.
+	// Only after a short rest, so a scroll that starts on a card does not rock
+	// it: the browser takes a vertical pan (`.turn` is touch-action: pan-y) and
+	// sends pointercancel. A sideways rub stays ours, and the lean follows it.
+	let press: { slot: HTMLElement; id: number; x: number; y: number; timer: number } | null = null;
+	const release = (): void => {
+		if (!press) return;
+		window.clearTimeout(press.timer);
+		press.slot.classList.remove('is-pressed');
+		level(press.slot);
+		press = null;
+	};
+	table.addEventListener('pointerdown', (e) => {
+		if (e.pointerType === 'mouse' || !e.isPrimary || reduced()) return;
+		const slot = (e.target as Element).closest('.turn')?.closest<HTMLElement>('.slot');
+		if (!slot) return;
+		release();
+		const held = { slot, id: e.pointerId, x: e.clientX, y: e.clientY, timer: 0 };
+		held.timer = window.setTimeout(() => {
+			slot.classList.add('is-pressed');
+			lean(slot, held.x, held.y);
+		}, PRESS_DELAY);
+		press = held;
+	});
+	for (const type of ['pointerup', 'pointercancel'] as const) {
+		window.addEventListener(type, (e) => {
+			if (press?.id === e.pointerId) release();
+		});
+	}
+
+	table.addEventListener('pointermove', (e) => {
+		if (e.pointerType !== 'mouse') {
+			if (press?.id !== e.pointerId) return;
+			press.x = e.clientX;
+			press.y = e.clientY;
+			if (press.slot.classList.contains('is-pressed')) lean(press.slot, e.clientX, e.clientY);
+			return;
+		}
+		if (reduced()) return;
+		const slot = (e.target as Element).closest<HTMLElement>('.slot');
+		if (!slot || slot.classList.contains('is-flipped') || slot.classList.contains('is-dragging')) {
+			return;
+		}
+		lean(slot, e.clientX, e.clientY);
 	});
 
 	for (const slot of slots) {
-		slot.addEventListener('pointerleave', () => {
-			slot.style.removeProperty('--rx');
-			slot.style.removeProperty('--ry');
-			clearPointer(slot);
-		});
+		slot.addEventListener('pointerleave', () => level(slot));
 	}
 
 	// ---- drag: wide screens, mouse only. A pen taps to turn, like a finger. --
@@ -544,10 +625,17 @@ export function boot(): void {
 	});
 
 	// ---- pause what is not on screen ---------------------------------------
+	// ...and mark a card once, the first time it is on screen (`is-seen`, never
+	// removed): a skin's entrance hangs on it. A card that is being dealt is
+	// marked when it lands, so the entrance is not spent in the air.
 	for (const slot of slots) slot.classList.add('is-off');
+	const dealing = new WeakSet<Element>();
 	const seen = new IntersectionObserver((entries) => {
 		for (const entry of entries) {
 			entry.target.classList.toggle('is-off', !entry.isIntersecting);
+			if (entry.isIntersecting && !dealing.has(entry.target)) {
+				entry.target.classList.add('is-seen');
+			}
 		}
 	});
 	for (const slot of slots) seen.observe(slot);
@@ -564,7 +652,12 @@ export function boot(): void {
 			const dx = originX - (r.left + r.width / 2);
 			const dy = originY - (r.top + r.height / 2);
 			const spin = (n % 2 ? 1 : -1) * (8 + n * 3);
-			slot.animate(
+			dealing.add(slot);
+			const landed = (): void => {
+				dealing.delete(slot);
+				if (!slot.classList.contains('is-off')) slot.classList.add('is-seen');
+			};
+			const deal = slot.animate(
 				[
 					{ transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg) scale(0.6)`, opacity: 0 },
 					{ transform: 'none', opacity: 1 },
@@ -576,6 +669,8 @@ export function boot(): void {
 					fill: 'backwards',
 				},
 			);
+			deal.onfinish = landed;
+			deal.oncancel = landed;
 			n++;
 		}
 	}

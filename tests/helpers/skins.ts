@@ -53,6 +53,7 @@ export const PER_SKIN = [
 	'e2e/drag.spec.ts',
 	'e2e/remote.spec.ts',
 	'e2e/scrollbars.spec.ts',
+	'e2e/touch.spec.ts',
 ];
 
 /** Before the first script of every page in the context, as a returning visitor has it. */

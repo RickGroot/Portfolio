@@ -123,12 +123,23 @@ test.describe('skins', () => {
 		const o = other!;
 		await page.goto('/');
 		await page.waitForTimeout(900);
+		// The chips are drawn small (28px); what a thumb hits is 44px: the chip's
+		// width, and 22px above and below its middle, land on the chip itself.
 		const chips = page.locator('.skins [role=radio]');
-		for (const box of await chips.evaluateAll((els) =>
-			els.map((e) => e.getBoundingClientRect().toJSON() as { width: number; height: number }),
-		)) {
-			expect(box.width).toBeGreaterThanOrEqual(44);
-			expect(box.height).toBeGreaterThanOrEqual(44);
+		const reach = await chips.evaluateAll((els) =>
+			els.map((e) => {
+				const r = e.getBoundingClientRect();
+				const x = r.left + r.width / 2;
+				const y = r.top + r.height / 2;
+				const hit = (dy: number): boolean => document.elementFromPoint(x, y + dy) === e;
+				return { width: r.width, height: r.height, above: hit(-21), below: hit(21) };
+			}),
+		);
+		expect(reach.length).toBeGreaterThan(1);
+		for (const r of reach) {
+			expect(r.width).toBeGreaterThanOrEqual(44);
+			expect(r.height).toBeLessThanOrEqual(32);
+			expect(r.above && r.below, 'a 44px tall touch area').toBe(true);
 		}
 		const chip = page.locator(`[data-skin-choice="${o.name}"]`);
 		await page.keyboard.press('Tab'); // out of the page's start, so :focus-visible follows keys
@@ -144,6 +155,37 @@ test.describe('skins', () => {
 		await expect(chip).toBeFocused();
 		await page.keyboard.press('Space');
 		await expect(chip).toBeChecked();
+	});
+
+	test('a switch turns every card to its front and puts the stub back', async ({ page }) => {
+		const o = other!;
+		await page.goto('/');
+		await page.waitForTimeout(900);
+		const turns = page.locator('.slot .turn');
+		await turns.nth(0).click();
+		await turns.nth(2).click();
+		await page.locator('.stub.fr').click();
+		await expect(page.locator('.slot.is-flipped')).toHaveCount(2);
+		await expect(page.locator('.slot.is-torn')).toHaveCount(1);
+
+		const chip = page.locator(`[data-skin-choice="${o.name}"]`);
+		await chip.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.locator('html')).toHaveAttribute('data-skin', o.name);
+		await expect(page.locator('.slot.is-flipped')).toHaveCount(0);
+		await expect(page.locator('.slot.is-torn')).toHaveCount(0);
+		await expect(chip).toBeFocused();
+		// The faces are back as a fresh page has them: fronts open, backs shut.
+		const faces = await page.evaluate(() => ({
+			fronts: [...document.querySelectorAll<HTMLElement>('.slot .front')].filter((f) => f.inert)
+				.length,
+			backs: [...document.querySelectorAll<HTMLElement>('.slot .back')].filter((b) => !b.inert)
+				.length,
+			pressed: document.querySelectorAll('.slot .turn[aria-pressed="true"]').length,
+			stubShut: document.querySelector<HTMLElement>('.stub.bk')?.inert,
+			stubOpen: document.querySelector('.stub.fr')?.getAttribute('aria-expanded'),
+		}));
+		expect(faces).toEqual({ fronts: 0, backs: 0, pressed: 0, stubShut: true, stubOpen: 'false' });
 	});
 
 	// A switch leaves nothing behind: the page after "skin, then vamp" is the page a fresh visit to vamp has.
