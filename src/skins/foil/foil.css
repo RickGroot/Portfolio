@@ -707,12 +707,14 @@ html[data-skin='foil'] .back h3 {
 	text-transform: uppercase;
 }
 
-/* Abilities: each highlight on its own row with a pip of the card's colour. */
+/* Abilities: each highlight on its own row with a pip of the card's colour. The dotted rule below
+   is the only one between rows: the format's own rule under each row goes. */
 html[data-skin='foil']
 	.back
 	:is(.tracks, .queue, .points, .feats, .eps, .record, .principles)
 	> li {
 	padding-left: 2cqw;
+	border-bottom: 0;
 	border-left: 1.2cqw solid var(--field);
 }
 
@@ -798,9 +800,9 @@ html[data-skin='foil'] .back .photoback .inscription li {
 	border: 0;
 }
 
-/* How I work scrolls. Every heading, gap and paragraph in it is a whole number of body lines
-   (lh), and the space above the list takes the remainder of the box's height (100cqh, the body
-   is a size container), so at rest the box ends on a whole line instead of slicing one. */
+/* How I work scrolls. Its heading, paragraphs and each item with the gap after it are whole numbers
+   of body lines (lh), and the space above the list takes the remainder of the box's height (100cqh,
+   the body is a size container), so at rest the box ends on a whole line instead of slicing one. */
 html[data-skin='foil'] .liner .back .bb {
 	container-type: size;
 	gap: 0;
@@ -813,14 +815,17 @@ html[data-skin='foil'] .liner .back .bb > h2 {
 	line-height: 2lh;
 }
 
-/* Half a line above each dotted rule and half below it, the same air as above the first item. */
+/* Three quarters of a line above each dotted rule and below it, as above the first item. With the
+   half line under each heading, an item and the gap after it are a whole number of lines, so every
+   paragraph line sits on one grid, a quarter line off the list's top. The space above the list
+   puts that grid flush with the bottom edge. */
 html[data-skin='foil'] .back .principles {
-	gap: 0.5lh;
-	margin-top: mod(100cqh, 1lh);
+	gap: 0.75lh;
+	margin-top: mod(100cqh - 0.25lh, 1lh);
 }
 
 html[data-skin='foil'] .back .principles > li {
-	padding-top: 0.5lh;
+	padding-top: 0.75lh;
 }
 
 /* The dotted rule between items takes no line of its own. */

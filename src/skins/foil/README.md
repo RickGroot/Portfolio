@@ -47,11 +47,23 @@ The ability lists take the back's spare height: their rows grow (to a cap) and s
 back is filled by its abilities rather than ending halfway down. On the tape, Side B sits at the foot
 of the card and its topics are pills too. The polaroid's bar sits at the top, with the caption
 centred and larger below it. The slide's plate is foil rather than a flat colour. The listing's
-channel number, already in the bar, is visually hidden. The liner's principles get room under each
-heading. Every heading, gap and paragraph in it is a whole number of lines, so the scrolling box
-ends on a whole line at rest. The polaroid's back is the back of a print: the place large at the top
+channel number, already in the bar, is visually hidden. Between ability rows there is one dotted
+rule; the format's own rule under each row is dropped. The liner's principles get half a line under
+each heading and three quarters of a line above and below each dotted rule (the rule itself takes
+no space), so every paragraph line sits on one grid and the space above the list puts that grid
+flush with the foot of the scrolling box: at rest it ends on a whole line, within a pixel
+(`tests/skins/foil.spec.ts` checks 320, 390 and 1440). The polaroid's back is the back of a print: the place large at the top
 and the inscription written on ruled lines that run to the foot of the card. Side B's stack on the
 tape is one row per tool, label left and pill right.
+
+## Forced colours
+
+Forced colours drop box-shadows and gradient backgrounds, which draw the window's bevel and the text
+box's edge. Under `forced-colors: active` both get a 1px `CanvasText` outline instead (not on the
+player, the ticket or the liner, which have no text box). The polaroid's ruled lines are decoration
+and go; its text stays. `tests/skins/foil.spec.ts` checks the outlines.
+
+## Small type
 
 Small type that Foil sets has a floor of 10px (badge, footer, rank, name bar, "Open to work"). Some
 labels at 9px come from the shared card styles, not from Foil: the "Turn back" button, the category,
