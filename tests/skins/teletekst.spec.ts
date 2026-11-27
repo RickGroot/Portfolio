@@ -216,31 +216,91 @@ for (const viewport of [
 	});
 }
 
-test.describe('forced colours', () => {
-	test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+for (const viewport of [
+	{ width: 1440, height: 900 },
+	{ width: 390, height: 844 },
+]) {
+	test.describe(`forced colours, ${viewport.width}px`, () => {
+		test.use({ viewport, colorScheme: 'light' });
 
-	test('a cut summary keeps its mark, and the cover still matches it', async ({ page }) => {
-		await page.emulateMedia({ forcedColors: 'active' });
-		await ready(page);
-		const pseudo = await page
-			.locator('.slot[data-format="article"] .sk-summary')
-			.first()
-			.evaluate((el) => {
-				const before = getComputedStyle(el, '::before');
-				const after = getComputedStyle(el, '::after');
-				return {
-					image: before.backgroundImage,
-					markBg: before.backgroundColor,
-					coverBg: after.backgroundColor,
-				};
+		test('a cut summary shows its mark, a whole one does not', async ({ page }) => {
+			await page.emulateMedia({ forcedColors: 'active' });
+			await ready(page);
+			const summaries = page.locator('.slot[data-format="article"] .sk-summary');
+			const count = await summaries.count();
+			expect(count).toBeGreaterThan(1);
+			// One summary cut and one whole, whatever the content says; the rest as they are.
+			await summaries.nth(0).evaluate((el) => {
+				el.textContent = `${el.textContent} `.repeat(6);
 			});
-		expect(pseudo.image, 'the mark lost its blocks under forced colours').toContain('gradient');
-		expect(pseudo.coverBg, 'the cover no longer matches the mark').toBe(pseudo.markBg);
+			await summaries.nth(1).evaluate((el) => {
+				el.textContent = 'A short summary.';
+			});
+			const all = await measure(summaries);
+
+			// What the mark adds to the picture: each summary shot with it, then without it.
+			const shots = async () => {
+				const out: Buffer[] = [];
+				for (let i = 0; i < count; i++) {
+					out.push(await summaries.nth(i).screenshot({ animations: 'disabled', caret: 'hide' }));
+				}
+				return out;
+			};
+			const withMark = await shots();
+			const off = await page.addStyleTag({
+				content: `html[data-skin='teletekst'] .sk-summary::before { content: none !important; }`,
+			});
+			const withoutMark = await shots();
+			await off.evaluate((el) => (el as Element).remove());
+
+			let cut = 0;
+			for (let i = 0; i < count; i++) {
+				const isCut = all[i]!.textEnd > all[i]!.height + 1;
+				if (isCut) cut++;
+				const shows = !withMark[i]!.equals(withoutMark[i]!);
+				expect(
+					shows,
+					isCut
+						? `summary ${i} is cut but shows no mark`
+						: `summary ${i} is whole but shows the mark`,
+				).toBe(isCut);
+			}
+			expect(cut, 'no summary was cut').toBeGreaterThan(0);
+			expect(cut, 'every summary was cut').toBeLessThan(count);
+		});
 	});
-});
+}
 
 test.describe('the first sight of a page', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+	test('the entrance cuts nothing the face does not already cut', async ({ page }) => {
+		await ready(page);
+		// The entrance is a mask, which cuts at the face's edge. That is free only on a face that
+		// already hides its overflow; anything that reaches past the face (a stub, a focus ring)
+		// would be cut off for the length of the entrance.
+		const faces = await page.locator('.slot').evaluateAll((slots) =>
+			slots.map((s) => {
+				s.classList.remove('is-seen');
+				s.getBoundingClientRect();
+				s.classList.add('is-seen');
+				const front = s.querySelector('.card.front')!;
+				const entrance = front
+					.getAnimations()
+					.some((a) => a instanceof CSSAnimation && a.animationName.startsWith('teletekst'));
+				return {
+					format: s.getAttribute('data-format'),
+					entrance,
+					overflow: getComputedStyle(front).overflow,
+				};
+			}),
+		);
+		expect(faces.filter((f) => f.entrance).length).toBeGreaterThan(0);
+		for (const f of faces) {
+			if (f.entrance)
+				expect(f.overflow, `the ${f.format} front shows past its edge`).toBe('hidden');
+		}
+	});
 
 	test('a tap while the page paints in turns the card', async ({ page }) => {
 		await ready(page);

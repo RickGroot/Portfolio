@@ -945,8 +945,11 @@ html[data-skin='teletekst'] .slot .back .bb .principles h3 {
 		animation: teletekst-paint 0.4s steps(12, end) both;
 	}
 
-	/* The first time a page comes on screen it loads row by row, like a page arriving. */
-	html[data-skin='teletekst'] .slot.is-seen .card.front {
+	/* The first time a page comes on screen it loads row by row, like a page arriving. The mask
+	   cuts at the face's edge, which a face's overflow: hidden already does, except on the
+	   ticket: its stub, the stub's focus ring and the torn stub reach past the face, so the
+	   ticket, which keeps its own front, arrives whole. */
+	html[data-skin='teletekst'] .slot.is-seen:not(.ticket) .card.front {
 		mask-position: top;
 		mask-repeat: no-repeat;
 		animation: teletekst-arrive 0.5s steps(20, end);

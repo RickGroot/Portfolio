@@ -54,7 +54,9 @@ chips are blue with white text and the chosen one yellow with black.
   top down in twenty steps, one per row. No delay, so no fill mode. On a skin switch it plays once
   more. It is a growing mask, not the back's clip: a clip also takes the turn button out of hit
   testing, so a tap in that half second would be lost. With the mask, a tap during the entrance
-  turns the card.
+  turns the card. The mask cuts at the face's edge, which every face's `overflow: hidden` does
+  already, and the focus ring is the slot's crop marks outside the face, so it shows in full. The
+  ticket is left out: its stub, the stub's focus ring and the torn stub reach past its face.
 - **Press.** A finger on a front gets the shared lift and gloss (`.slot.is-pressed`). The skin has
   no card-level hover rule, so it needs no pressed twin; `.go:hover` is a link's own hover.
 - **Mosaic.** The card's existing image, through an inline SVG filter (`data:` URL): a light blur
