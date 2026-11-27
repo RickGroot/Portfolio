@@ -50,16 +50,18 @@ chips are blue with white text and the chosen one yellow with black.
 - **Cursor.** A block after the page number blinks once a second (`steps(1)`), so the page looks
   live on a phone too, where nothing follows a pointer. It pauses offscreen with the rest of the
   card and is static under reduced motion or Pause motion.
-- **Entrance.** The first time a card is on screen (`.slot.is-seen`) its front loads row by row:
-  the same top-down clip as a back, in twenty steps, one per row. No delay, so no fill mode. On a
-  skin switch it plays once more.
+- **Entrance.** The first time a card is on screen (`.slot.is-seen`) its front loads row by row,
+  top down in twenty steps, one per row. No delay, so no fill mode. On a skin switch it plays once
+  more. It is a growing mask, not the back's clip: a clip also takes the turn button out of hit
+  testing, so a tap in that half second would be lost. With the mask, a tap during the entrance
+  turns the card.
 - **Press.** A finger on a front gets the shared lift and gloss (`.slot.is-pressed`). The skin has
   no card-level hover rule, so it needs no pressed twin; `.go:hover` is a link's own hover.
 - **Mosaic.** The card's existing image, through an inline SVG filter (`data:` URL): a light blur
   and gamma, then a tiled flood plus `feMorphology` dilate takes one sample per 4 x 4 block, and
   `feComponentTransfer` (discrete) cuts each channel to three levels. That gives 27 colours, enough
   to keep a photo or a screenshot recognisable while it still reads as blocks. No images in the
-  skin.
+  skin. Pictures have square corners, the shared slide window's included.
 - **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys,
   each with a black edge so a key in the page's own colour still shows. A label wraps to three
   lines before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to
@@ -68,12 +70,14 @@ chips are blue with white text and the chosen one yellow with black.
   key runs down beside them. Key labels are floored at 10px, like the backs.
 - **Index.** On the player's page, a title too long for its row ends in an ellipsis before the
   page number.
-- **Text pages.** A clipping has no picture, so its summary takes the page (up to nine lines, at
-  1.3 rows) and its title up to three. The summary stops at the last whole line that fits above
-  the keys (`round(down, 100%, line-height)` on its `max-height`), so a long one is cut cleanly
-  rather than running into them. A cut summary ends in a continuation mark, three mosaic blocks at
-  the foot of its last line; a cover that follows the last word hides the mark when the text ends
-  in the box. A browser without `round()` keeps the summary to three lines instead. How I work
+- **Text pages.** A clipping has no picture, so its summary takes the space between the title (up
+  to three lines) and the keys, at 1.3 rows a line. It shows as many whole lines as fit there,
+  three or four on these pages (`round(down, 100%, line-height)` on its `max-height`), so a long
+  one is cut cleanly rather than running into the keys. A cut summary ends in a continuation mark,
+  three mosaic blocks at the foot of its last line; a cover that follows the last word hides the
+  mark when the text ends in the box. Under forced colours the mark and its cover are drawn in the
+  system's text and background colours, so the mark stays. A browser without `round()` keeps the
+  summary to three lines instead. How I work
   prints its three lines in double height, like a title, spread evenly down the page and balanced
   so no word sits alone; the shared ruled lines and fixed row height are off, since they would cut
   the double-height descenders.

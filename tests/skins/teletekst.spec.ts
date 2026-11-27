@@ -124,5 +124,154 @@ for (const viewport of [
 			expect(pairs.length).toBeGreaterThan(0);
 			for (const [h3, p] of pairs) expect(h3).toBeGreaterThanOrEqual(p!);
 		});
+
+		test('How I work leaves no word alone on a front row', async ({ page }) => {
+			await ready(page);
+			const lastLines = await page
+				.locator('.slot[data-format="liner"] .card.front > ol li')
+				.evaluateAll((els) =>
+					els.map((li) => {
+						// The top of each word's box; the last line's words share the last word's top.
+						const tops: number[] = [];
+						const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+						for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+							for (const m of n.textContent!.matchAll(/\S+/g)) {
+								const r = document.createRange();
+								r.setStart(n, m.index);
+								r.setEnd(n, m.index + m[0].length);
+								tops.push(r.getClientRects()[0]!.top);
+							}
+						}
+						const last = tops.at(-1)!;
+						return {
+							text: li.textContent.trim(),
+							words: tops.length,
+							onLast: tops.filter((t) => Math.abs(t - last) < 2).length,
+						};
+					}),
+				);
+			expect(lastLines.length).toBeGreaterThan(0);
+			for (const l of lastLines) {
+				if (l.words > 1 && l.onLast < l.words) {
+					expect(l.onLast, `"${l.text}" ends with one word on its line`).toBeGreaterThan(1);
+				}
+			}
+		});
+
+		test('the pictures are square-cornered, like the rest of the page', async ({ page }) => {
+			await ready(page);
+			const radii = await page
+				.locator('.card.front :is(.pic, .screen, .frame, .art, .winw, .photo, .sender)')
+				.evaluateAll((els) => els.map((el) => getComputedStyle(el).borderRadius));
+			expect(radii.length).toBeGreaterThan(0);
+			for (const r of radii) expect(r).toBe('0px');
+		});
+
+		test('without round(), the fallback keeps every summary on whole lines above the keys', async ({
+			page,
+		}) => {
+			await ready(page);
+			// Chromium has round(), so the fallback never applies by itself: take the rules out of
+			// the skin's @supports not (round()) block, apply them, and lift the round() cap.
+			const fallback = await page.evaluate(() => {
+				const find = (rules: CSSRuleList): string | null => {
+					for (const r of Array.from(rules)) {
+						if (
+							r instanceof CSSSupportsRule &&
+							/^not\b/.test(r.conditionText.trim()) &&
+							r.conditionText.includes('round(')
+						) {
+							return Array.from(r.cssRules, (x) => x.cssText).join('\n');
+						}
+						if ('cssRules' in r) {
+							const inner = find((r as CSSGroupingRule).cssRules);
+							if (inner) return inner;
+						}
+					}
+					return null;
+				};
+				for (const sheet of Array.from(document.styleSheets)) {
+					const found = find(sheet.cssRules);
+					if (found) return found;
+				}
+				return null;
+			});
+			expect(fallback, 'the skin has no fallback for a browser without round()').toContain(
+				'sk-summary',
+			);
+			await page.addStyleTag({
+				content: `html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary { max-height: none; }\n${fallback}`,
+			});
+			const summaries = page.locator('.slot[data-format="article"] .sk-summary');
+			await summaries.evaluateAll((els) => {
+				for (const el of els) el.textContent = `${el.textContent} `.repeat(6);
+			});
+			for (const m of await measure(summaries)) {
+				expect(m.overKeys, 'the fallback summary runs into the keys').toBeLessThanOrEqual(0.5);
+				const lines = m.height / m.line;
+				expect(Math.abs(lines - Math.round(lines))).toBeLessThan(0.05);
+				expect(m.textEnd, 'the long summary was not cut').toBeGreaterThan(m.height + 1);
+			}
+		});
 	});
 }
+
+test.describe('forced colours', () => {
+	test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+
+	test('a cut summary keeps its mark, and the cover still matches it', async ({ page }) => {
+		await page.emulateMedia({ forcedColors: 'active' });
+		await ready(page);
+		const pseudo = await page
+			.locator('.slot[data-format="article"] .sk-summary')
+			.first()
+			.evaluate((el) => {
+				const before = getComputedStyle(el, '::before');
+				const after = getComputedStyle(el, '::after');
+				return {
+					image: before.backgroundImage,
+					markBg: before.backgroundColor,
+					coverBg: after.backgroundColor,
+				};
+			});
+		expect(pseudo.image, 'the mark lost its blocks under forced colours').toContain('gradient');
+		expect(pseudo.coverBg, 'the cover no longer matches the mark').toBe(pseudo.markBg);
+	});
+});
+
+test.describe('the first sight of a page', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+	test('a tap while the page paints in turns the card', async ({ page }) => {
+		await ready(page);
+		const slot = page.locator('.slot:has(.card.front .turn)').first();
+		await slot.scrollIntoViewIfNeeded();
+		// The shared table marks a card .is-seen the first time it is on screen; do that here and
+		// hold the entrance a fifth of the way in, inside the window where a tap used to be lost.
+		const held = await slot.evaluate((s) => {
+			s.classList.remove('is-seen');
+			// Read layout so the class change restarts the animation.
+			s.getBoundingClientRect();
+			s.classList.add('is-seen');
+			const front = s.querySelector('.card.front')!;
+			const entrance = front
+				.getAnimations()
+				.find((a) => a instanceof CSSAnimation && a.animationName.startsWith('teletekst'));
+			if (!entrance) return false;
+			entrance.pause();
+			entrance.currentTime = 100;
+			return true;
+		});
+		expect(held, 'the front has no entrance to tap through').toBe(true);
+		const box = (await slot.locator('.card.front').boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		const hit = await page.evaluate(
+			([px, py]) => !!document.elementFromPoint(px!, py!)?.closest('.turn'),
+			[x, y],
+		);
+		expect(hit, 'the turn button is out of hit testing during the entrance').toBe(true);
+		await page.touchscreen.tap(x, y);
+		await expect(slot).toHaveClass(/\bis-flipped\b/);
+	});
+});
