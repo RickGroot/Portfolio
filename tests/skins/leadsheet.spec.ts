@@ -79,3 +79,34 @@ for (const width of [340, 390, 1024, 1440]) {
 		expect(sliced.hidden, 'the liner still scrolls').toBeGreaterThan(0);
 	});
 }
+
+/**
+ * On the narrowest phone the short labels hold one line: the tape's Side A and Side B headings,
+ * and every front's period (a long role wraps beside it instead).
+ */
+test('the side headings and the periods hold one line at 320px', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 900 });
+	await page.goto('/');
+	await expect(page.locator('html')).toHaveAttribute('data-skin', 'leadsheet');
+	await page.evaluate(() => document.fonts.ready);
+	await page.addStyleTag({
+		content:
+			'*,*::before,*::after{transform:none!important;rotate:none!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important}',
+	});
+	const wrapped = await page.evaluate(() => {
+		const els = [...document.querySelectorAll('.back .jcard .sides h3, .sk-period')];
+		const out: string[] = [];
+		for (const el of els) {
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const tops = new Set(
+				[...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)),
+			);
+			if (tops.size > 1)
+				out.push(`${el.closest('.slot')?.getAttribute('data-card')}: ${el.textContent.trim()}`);
+		}
+		return { checked: els.length, out };
+	});
+	expect(wrapped.checked, 'no headings or periods found').toBeGreaterThan(2);
+	expect(wrapped.out, 'these wrap at 320px').toEqual([]);
+});

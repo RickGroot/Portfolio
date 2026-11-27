@@ -47,8 +47,17 @@ The fronts differ in three ways:
   and the links, and shrink to nothing on a full back, so no back is top-loaded.
 - **The liner ends on a whole line.** How I work scrolls, but at rest its page ends between two
   lines: every row is one whole-pixel body line, and a spacer under the title takes the
-  remainder (`tests/skins/leadsheet.spec.ts`).
-- **The period sits on the role's line**, so the meta under the title reads as one row.
+  remainder (`tests/skins/leadsheet.spec.ts`). The line is a registered custom property,
+  `--leadsheet-line`; `@property` is global, so it carries the skin's prefix and only the liner
+  sets or reads it.
+- **The whole-line rules need `round()` and `mod()`.** They sit under `@supports`. A browser
+  without them gets the shared liner: it scrolls the same, but its page may stop through a line.
+  The article's chord chart is capped at whole rows with `round()` too; without it the chart fills
+  its space and may show a sliver of a row at the foot.
+- **The period sits on the role's line**, so the meta under the title reads as one row. Its
+  column is as wide as the period, so a long role wraps and the period never does. The tape gives
+  Side B a little less room than Side A, enough to keep both headings on one line at 320px
+  (`tests/skins/leadsheet.spec.ts`).
 
 ## Font
 
