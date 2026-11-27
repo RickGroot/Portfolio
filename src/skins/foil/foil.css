@@ -813,16 +813,13 @@ html[data-skin='foil'] .liner .back .bb > h2 {
 	line-height: 2lh;
 }
 
+/* Half a line above each dotted rule and half below it, the same air as above the first item. */
 html[data-skin='foil'] .back .principles {
-	gap: 0.25lh;
+	gap: 0.5lh;
 	margin-top: mod(100cqh, 1lh);
 }
 
 html[data-skin='foil'] .back .principles > li {
-	padding-top: 0.25lh;
-}
-
-html[data-skin='foil'] .back .principles > li:first-child {
 	padding-top: 0.5lh;
 }
 
@@ -1108,4 +1105,14 @@ html[data-skin='foil'] .back .mount .plate {
 html[data-skin='foil'] .back .mount .plate h2 {
 	font-size: 8.5cqw;
 	overflow-wrap: anywhere;
+}
+
+/* Forced colours drop box-shadows and gradients, so the window and the text box lose their edges:
+   they get an outline instead, in the system's text colour. The polaroid's ruled lines are
+   decoration and go; its text stays. */
+@media (forced-colors: active) {
+	html[data-skin='foil'] .sk-plate::after,
+	html[data-skin='foil'] .slot:not(.player, .ticket, .liner) .sk-plate::before {
+		outline: 1px solid CanvasText;
+	}
 }
