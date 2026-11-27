@@ -115,42 +115,54 @@ test('the side headings and the periods hold one line at 320px', async ({ page }
  * An article's chord chart ends inside the blank lower half of its last row. A row is slashes in
  * its top half (3.4cqw) and blank below; a bottom edge in the slashes, or within a pixel of the
  * next row's start, shows a sliver of a row (at 2x, a fraction of a CSS pixel is enough).
+ * A card's own height can land the foot in the blank half by luck, so each front is also
+ * stretched through one whole row in eight steps: some step puts an uncapped foot in the slashes.
  */
-for (const width of [320, 390, 768, 1024, 1440]) {
-	test(`an article's chord chart shows whole rows only, ${width}px`, async ({ page }) => {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto('/');
-		await expect(page.locator('html')).toHaveAttribute('data-skin', 'leadsheet');
-		await page.evaluate(() => document.fonts.ready);
-		await page.addStyleTag({
-			content:
-				'*,*::before,*::after{transform:none!important;rotate:none!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important}',
+test.describe('at 2x', () => {
+	test.use({ deviceScaleFactor: 2 });
+	for (const width of [320, 390, 768, 1024, 1440]) {
+		test(`an article's chord chart shows whole rows only, ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto('/');
+			await expect(page.locator('html')).toHaveAttribute('data-skin', 'leadsheet');
+			await page.evaluate(() => document.fonts.ready);
+			await page.addStyleTag({
+				content:
+					'*,*::before,*::after{transform:none!important;rotate:none!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important}',
+			});
+			const charts = await page.evaluate(() =>
+				[...document.querySelectorAll<HTMLElement>('.slot[data-kind="article"] .sk-fx')].flatMap(
+					(fx) => {
+						// The row pitch, resolved against the same container as the chart.
+						const probe = document.createElement('i');
+						probe.style.cssText = 'position:absolute;height:6.8cqw';
+						fx.parentElement!.append(probe);
+						const pitch = parseFloat(getComputedStyle(probe).height);
+						probe.remove();
+						const front = fx.closest<HTMLElement>('.front')!;
+						const base = front.getBoundingClientRect().height;
+						const card = fx.closest<HTMLElement>('.slot')!.dataset.card;
+						const out = [];
+						for (let step = 0; step < 8; step++) {
+							const grow = (step * pitch) / 8;
+							if (step) front.style.setProperty('height', `${base + grow}px`, 'important');
+							const height = fx.getBoundingClientRect().height;
+							out.push({ card: `${card} +${grow.toFixed(1)}px`, pitch, rest: height % pitch });
+						}
+						front.style.removeProperty('height');
+						return out;
+					},
+				),
+			);
+			expect(charts.length, 'no article charts found').toBeGreaterThan(0);
+			for (const c of charts) {
+				expect(c.rest, `${c.card}: the chart's foot cuts into the slashes`).toBeGreaterThanOrEqual(
+					c.pitch / 2 + 1,
+				);
+				expect(c.rest, `${c.card}: the chart's foot reaches the next row`).toBeLessThanOrEqual(
+					c.pitch - 1,
+				);
+			}
 		});
-		const charts = await page.evaluate(() =>
-			[...document.querySelectorAll<HTMLElement>('.slot[data-kind="article"] .sk-fx')].map((fx) => {
-				// The row pitch, resolved against the same container as the chart.
-				const probe = document.createElement('i');
-				probe.style.cssText = 'position:absolute;height:6.8cqw';
-				fx.parentElement!.append(probe);
-				const pitch = parseFloat(getComputedStyle(probe).height);
-				probe.remove();
-				const height = fx.getBoundingClientRect().height;
-				return {
-					card: fx.closest<HTMLElement>('.slot')!.dataset.card,
-					pitch,
-					height,
-					rest: height % pitch,
-				};
-			}),
-		);
-		expect(charts.length, 'no article charts found').toBeGreaterThan(0);
-		for (const c of charts) {
-			expect(c.rest, `${c.card}: the chart's foot cuts into the slashes`).toBeGreaterThanOrEqual(
-				c.pitch / 2 + 1,
-			);
-			expect(c.rest, `${c.card}: the chart's foot reaches the next row`).toBeLessThanOrEqual(
-				c.pitch - 1,
-			);
-		}
-	});
-}
+	}
+});

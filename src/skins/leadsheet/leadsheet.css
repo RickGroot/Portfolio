@@ -844,6 +844,12 @@ html[data-skin='leadsheet'] {
 		margin-bottom: max(2.75rem, 12cqw);
 	}
 
+	/* That bar is only as wide as its button and number, so the rule that closes every other
+	   back's head would float under them, tied to nothing. */
+	& .back:has(> .bb.photoback) > .bh {
+		border-bottom: 0;
+	}
+
 	& .back .photoback h2 {
 		font: 700 max(1.125rem, 6cqw) / 1.1 var(--hand);
 	}
