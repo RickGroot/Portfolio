@@ -28,6 +28,28 @@
 	}
 }
 
+/* Scroll-driven, over a card's pass through the screen: the picture itself in the middle third,
+   the mosaic either side. A filter cannot be blended, so each step is a swap. */
+@keyframes teletekst-centre {
+	0%,
+	35% {
+		filter: var(--tt-mosaic);
+		image-rendering: pixelated;
+	}
+
+	35.01%,
+	65% {
+		filter: none;
+		image-rendering: auto;
+	}
+
+	65.01%,
+	100% {
+		filter: var(--tt-mosaic);
+		image-rendering: pixelated;
+	}
+}
+
 @keyframes teletekst-blink {
 	50% {
 		opacity: 0;
@@ -990,6 +1012,30 @@ html[data-skin='teletekst'] .slot .back .bb .principles h3 {
 			img,
 		html[data-skin='teletekst'] .slot:hover .card.front .sender svg {
 			transition: filter 0s 0.15s allow-discrete;
+		}
+	}
+
+	/* A finger has no hover, so on a touch screen the card in the middle of the screen shows its
+	   picture and the mosaic returns as it scrolls on: each project in turn, no hidden gesture.
+	   The slot carries the timeline, because the face's overflow: hidden would make the face the
+	   picture's scroller for view(). A card with keyboard focus keeps its picture (above). Where
+	   scroll timelines are missing, the page stays mosaic. */
+	@supports (animation-timeline: view()) {
+		@media (hover: none) {
+			html[data-skin='teletekst'] .slot {
+				view-timeline: --tt-card block;
+			}
+
+			html[data-skin='teletekst']
+				.slot:not(:has(.turn:focus-visible))
+				.card.front
+				:is(.pic, .screen, .frame, .art, .winw, .photo)
+				img,
+			html[data-skin='teletekst'] .slot:not(:has(.turn:focus-visible)) .card.front .sender svg {
+				animation: teletekst-centre linear both;
+				animation-timeline: --tt-card;
+				animation-range: cover;
+			}
 		}
 	}
 }

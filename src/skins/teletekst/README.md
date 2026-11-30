@@ -71,6 +71,14 @@ chips are blue with white text and the chosen one yellow with black.
   not flicker; leaving restores the mosaic at once. A filter cannot be blended, so it is a swap,
   and under reduced motion it has no delay. Only the picture changes: the `.turn` button stays on
   top and takes the press.
+- **The picture on a touch screen.** A finger has no hover (`(hover: none)`), so there the card
+  in the middle third of its pass through the screen shows its real picture, and the mosaic
+  returns as it scrolls on: one project at a time at 390px. It is a scroll-driven animation of the
+  filter in discrete steps (`view-timeline` on the slot, `animation-range: cover`). The timeline
+  is named on `.slot` because the face's `overflow: hidden` would make the face the picture's
+  scroller for `view()`. Under reduced motion the shared rule stops all animation, so the page
+  stays mosaic; so does a browser without scroll timelines (Firefox today). Keyboard focus still
+  shows the picture in both cases.
 - **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys,
   each with a black edge so a key in the page's own colour still shows. A label wraps to three
   lines before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to

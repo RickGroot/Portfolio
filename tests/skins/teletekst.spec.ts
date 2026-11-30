@@ -10,12 +10,17 @@ async function ready(page: Page) {
 	await expect(page.locator('html')).toHaveAttribute('data-skin', 'teletekst');
 	await page.evaluate(() => document.fonts.ready);
 	// A card on screen plays its entrance, a transform that skews every box it holds; measure once
-	// the finite animations are done (the cursor blinks forever, so it is left out).
+	// the finite animations are done (the cursor blinks forever, so it is left out, and the touch
+	// screen's picture swap follows the scroll, not the clock, so it never finishes).
 	await page.evaluate(() =>
 		Promise.all(
 			document
 				.getAnimations()
-				.filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+				.filter(
+					(a) =>
+						a.timeline === document.timeline &&
+						a.effect?.getComputedTiming().iterations !== Infinity,
+				)
 				.map((a) => a.finished.catch(() => undefined)),
 		),
 	);
@@ -337,6 +342,74 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 						.evaluate((el) => getComputedStyle(el).filter),
 				)
 				.toBe('none');
+		});
+	});
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+	test.describe(`the picture on a touch screen, ${reducedMotion}`, () => {
+		test.use({
+			viewport: { width: 390, height: 844 },
+			isMobile: true,
+			hasTouch: true,
+			reducedMotion,
+		});
+
+		test('the card in the middle of the screen shows its picture', async ({ page }) => {
+			await ready(page);
+			expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+			const slot = page
+				.locator('.slot')
+				.filter({ has: page.locator(PICTURE) })
+				// Far enough down the table to scroll to the screen's foot.
+				.nth(3);
+			const pic = slot.locator(PICTURE).first();
+			const filter = () => pic.evaluate((el) => getComputedStyle(el).filter);
+			// Put the card's middle on the screen's middle, then just its top edge at the foot.
+			const place = (at: number) =>
+				slot.evaluate(
+					(s, a) => {
+						const r = s.getBoundingClientRect();
+						scrollBy(0, r.top + r.height * a.card - innerHeight * a.screen);
+					},
+					at === 0.5 ? { card: 0.5, screen: 0.5 } : { card: 0, screen: at },
+				);
+
+			await place(0.5);
+			if (reducedMotion === 'reduce') {
+				// No scroll-driven swap under reduced motion: the page keeps its mosaic.
+				await page.waitForTimeout(200);
+				expect(await filter()).toMatch(/^url\(/);
+				return;
+			}
+			await expect.poll(filter).toBe('none');
+			// Every other card on screen keeps the mosaic.
+			await slot.evaluate((s) => s.setAttribute('data-centred', ''));
+			const others = await page.locator('.slot:not([data-centred])').evaluateAll(
+				(slots, sel) =>
+					slots.flatMap((s) => {
+						const p = s.querySelector(sel);
+						const r = s.getBoundingClientRect();
+						return p && r.bottom > 0 && r.top < innerHeight ? [getComputedStyle(p).filter] : [];
+					}),
+				PICTURE,
+			);
+			expect(others.length).toBeGreaterThan(0);
+			for (const f of others) expect(f).toMatch(/^url\(/);
+			// Only the picture changes: the turn button still takes the tap.
+			const box = (await slot.locator('.card.front').boundingBox())!;
+			const hit = await page.evaluate(
+				([px, py]) => !!document.elementFromPoint(px!, py!)?.closest('.turn'),
+				[box.x + box.width / 2, box.y + box.height / 2],
+			);
+			expect(hit).toBe(true);
+			// A card only just coming on screen is still a mosaic.
+			await place(0.9);
+			expect(await slot.evaluate((s) => s.getBoundingClientRect().top / innerHeight)).toBeCloseTo(
+				0.9,
+				1,
+			);
+			await expect.poll(filter).toMatch(/^url\(/);
 		});
 	});
 }
