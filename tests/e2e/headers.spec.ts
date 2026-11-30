@@ -135,6 +135,16 @@ async function watch(page: Page) {
 }
 
 test.describe('security headers: the page under them', () => {
+	// A request can still be between route.fetch and route.fulfill when a test ends.
+	// Closing the context disposes the fetched response, and fulfill then throws
+	// "Fetch response has been disposed". The assertions are done by then, so drop the
+	// route and ignore what its handlers in flight throw. Not `wait`: removing a route
+	// makes Playwright continue those requests itself, and fulfill then throws
+	// "Route is already handled!".
+	test.afterEach(async ({ page }) => {
+		await page.unrouteAll({ behavior: 'ignoreErrors' });
+	});
+
 	test('the table works with nothing blocked', async ({ page, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		const problems = await watch(page);
