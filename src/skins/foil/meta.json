@@ -1,0 +1,21 @@
+{
+	"label": "Foil",
+	"order": 1,
+	"fonts": ["unbounded-700-basic.woff2"],
+	"flip": "rotate",
+	"pointer": true,
+	"drag": true,
+	"ar": {
+		"sleeve": "5 / 7",
+		"tape": "5 / 7",
+		"listing": "5 / 7",
+		"cast": "5 / 7",
+		"polaroid": "5 / 7",
+		"ticket": "5 / 7",
+		"ticket-static": "5 / 7",
+		"player": "5 / 7",
+		"slide": "5 / 7",
+		"liner": "5 / 7",
+		"article": "5 / 7"
+	}
+}

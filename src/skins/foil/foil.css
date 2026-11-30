@@ -1,0 +1,1150 @@
+/*
+ * Foil: one collectible frame for every card, on a dark felt table.
+ * Card coordinates are cqw of the slot (a card is 100 x 140). The plate sits
+ * 3.5 in from the edge; inside it: the name bar (2.5 to 14.5), the art window
+ * (17 to 73), the card type and the stat pills below it, the footer at the foot.
+ * The plate is aria-hidden; the format's own front text stays in the
+ * accessibility tree, visually hidden.
+ */
+@font-face {
+	font-family: foil-unbounded;
+	src: url(/fonts/unbounded-700-basic.woff2) format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
+
+html[data-skin='foil'] {
+	--radius: 4.5cqw;
+	--drop: 8px;
+	--shadow-filter: blur(10px);
+	--tilt: 8;
+	--foil-face: foil-unbounded, 'Arial Black', sans-serif;
+}
+
+/* ---- the felt table -------------------------------------------------------- */
+
+html[data-skin='foil'] body {
+	background:
+		repeating-linear-gradient(
+			45deg,
+			color-mix(in oklab, var(--felt) 70%, transparent) 0 1px,
+			transparent 1px 4px
+		),
+		repeating-linear-gradient(
+			-45deg,
+			color-mix(in oklab, var(--felt) 70%, transparent) 0 1px,
+			transparent 1px 4px
+		),
+		var(--paper);
+}
+
+html[data-skin='foil'] body::after {
+	opacity: 0.05;
+}
+
+html[data-skin='foil'] .shadow {
+	border-radius: 4.5cqw;
+	opacity: 0.75;
+}
+
+html[data-skin='foil'] .slot > .disc {
+	display: none;
+}
+
+/* ---- the front: a dark border round a foil plate --------------------------- */
+
+html[data-skin='foil'] .slot:not(.ticket) .front {
+	padding: 0;
+	background: var(--ink);
+	border-color: var(--ink);
+}
+
+html[data-skin='foil'] .card::after {
+	opacity: 0.5;
+}
+
+/* The format's own front copy: kept for assistive tech, the plate shows it. */
+html[data-skin='foil']
+	.slot:not(.ticket)
+	.front
+	> :not(.sk, .turn, .frame, .label, .mid, .art, .photo, .winw, .sender, .cols, ol),
+html[data-skin='foil'] .front .label > :not(.pic),
+html[data-skin='foil'] .front .mid > :not(.screen) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+html[data-skin='foil'] .front :is(.label, .mid) {
+	display: contents;
+}
+
+/* The art window. Each format's picture moves into the same frame. */
+html[data-skin='foil']
+	.slot:not(.player, .ticket)
+	.front
+	:is(.art, .pic, .screen, .photo, .winw, .sender, .cols),
+html[data-skin='foil'] .liner .front > ol {
+	position: absolute;
+	inset: 20.5cqw 6cqw auto;
+	z-index: 1;
+	width: auto;
+	height: 56cqw;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 1.5cqw;
+	overflow: hidden;
+	transform: none;
+	rotate: none;
+	translate: none;
+	scale: none;
+	box-shadow: none;
+	aspect-ratio: auto;
+	background: var(--field);
+	color: var(--on-field);
+}
+
+html[data-skin='foil'] .front :is(.art, .pic, .screen, .photo, .winw, .frame) img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+	object-fit: cover;
+	border: 0;
+}
+
+html[data-skin='foil'] .front .sender {
+	padding: 5cqw;
+}
+
+html[data-skin='foil'] .front .cols {
+	display: grid;
+	padding: 5cqw;
+}
+
+/* The clipping's window is a page: its section as a masthead, then the columns. */
+html[data-skin='foil'] .slot.article .front > .kicker {
+	position: absolute;
+	inset: 20.5cqw 6cqw auto;
+	z-index: 2;
+	width: auto;
+	height: auto;
+	padding: 4cqw 5cqw 2.4cqw;
+	border-bottom: 0.8cqw solid var(--on-field);
+	clip-path: none;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	background: var(--field);
+	color: var(--on-field);
+	font: 700 6cqw / 1.1 var(--foil-face);
+	letter-spacing: 0;
+	text-transform: uppercase;
+}
+
+html[data-skin='foil'] .article .front .cols {
+	padding-top: 20cqw;
+}
+
+html[data-skin='foil'] .liner .front > ol {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: 0 5cqw;
+	background: var(--card);
+	color: var(--ink);
+}
+
+/* ---- the plate -------------------------------------------------------------- */
+
+html[data-skin='foil'] .sk-plate {
+	position: absolute;
+	inset: 3.5cqw;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 1.4cqw;
+	padding: 78cqw 4.5cqw 9.5cqw;
+	border-radius: 3cqw;
+	color: var(--card);
+	pointer-events: none;
+	/* The foil. A static streak keeps it finished without the sheen. */
+	--foil-sheet:
+		linear-gradient(
+			118deg,
+			transparent 32%,
+			color-mix(in oklab, var(--card) 40%, transparent) 44%,
+			transparent 56%
+		),
+		repeating-linear-gradient(
+			-30deg,
+			transparent 0 1.2cqw,
+			color-mix(in oklab, var(--card) 12%, transparent) 1.2cqw 1.5cqw
+		),
+		linear-gradient(
+			160deg,
+			color-mix(in oklab, var(--field) 55%, var(--silver)),
+			var(--field) 40%,
+			color-mix(in oklab, var(--field) 70%, var(--ink))
+		);
+	--foil-rim:
+		inset 0 0 0 0.6cqw color-mix(in oklab, var(--silver) 70%, var(--card)),
+		inset 0 0 0 1.1cqw color-mix(in oklab, var(--field) 50%, var(--ink));
+}
+
+/* The foil, with the art window cut out of it. */
+html[data-skin='foil'] .sk-plate::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background:
+		/* The text box: cream under the stat pills and rules, with a thin rule round it. */
+		linear-gradient(var(--card) 0 0) 2.5cqw 75.5cqw / calc(100% - 5cqw) calc(100% - 84.5cqw)
+			no-repeat,
+		linear-gradient(color-mix(in oklab, var(--field) 60%, var(--ink)) 0 0) 2cqw 75cqw /
+			calc(100% - 4cqw) calc(100% - 83.5cqw) no-repeat,
+		var(--foil-sheet);
+	box-shadow: var(--foil-rim);
+	mask:
+		linear-gradient(var(--ink) 0 0),
+		linear-gradient(var(--ink) 0 0) 2.5cqw 17cqw / calc(100% - 5cqw) 56cqw no-repeat;
+	mask-composite: exclude;
+}
+
+/* The window's bevel. */
+html[data-skin='foil'] .sk-plate::after {
+	content: '';
+	position: absolute;
+	inset: 17cqw 2.5cqw auto;
+	height: 56cqw;
+	border-radius: 1.5cqw;
+	box-shadow:
+		0 0 0 0.7cqw var(--silver),
+		0 0 0 1.1cqw var(--ink),
+		inset 0 0 0 0.5cqw color-mix(in oklab, var(--ink) 35%, transparent);
+}
+
+html[data-skin='foil'] .sk-plate > * {
+	font: 700 clamp(0.625rem, 2.5cqw, 0.75rem) / 1.2 var(--mono);
+	letter-spacing: 0.02em;
+}
+
+html[data-skin='foil'] .sk-plate :is(.sk-stack, .sk-siblings, .sk-from, .sk-to) {
+	display: none;
+}
+
+/* Name bar: a chamfered strip across the top. */
+html[data-skin='foil'] .sk-plate .sk-title {
+	position: absolute;
+	inset: 2.5cqw 2.5cqw auto;
+	display: flex;
+	align-items: center;
+	height: 12cqw;
+	padding: 0 7cqw 0 3cqw;
+	background: linear-gradient(
+		100deg,
+		var(--ink) 55%,
+		color-mix(in oklab, var(--field) 45%, var(--ink))
+	);
+	clip-path: polygon(0 0, calc(100% - 4.5cqw) 0, 100% 50%, calc(100% - 4.5cqw) 100%, 0 100%);
+	border-radius: 1.5cqw 0 0 1.5cqw;
+	color: var(--card);
+	font: 700 4.2cqw / 1.08 var(--foil-face);
+	letter-spacing: 0;
+	text-transform: uppercase;
+	overflow: hidden;
+}
+
+html[data-skin='foil'] .article .sk-plate .sk-title {
+	font-size: max(0.625rem, 2.9cqw);
+}
+
+/* Card type, on the window's lower edge. */
+html[data-skin='foil'] .sk-plate .sk-badge {
+	position: absolute;
+	top: 70cqw;
+	left: 5cqw;
+	z-index: 1;
+	padding: 1.1cqw 2.4cqw;
+	border: 0.5cqw solid var(--ink);
+	border-radius: 3cqw;
+	background: var(--card);
+	color: var(--ink);
+	font: 700 clamp(0.625rem, 2.3cqw, 0.6875rem) / 1 var(--foil-face);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+/* Stat pills: they grow to fill their row, so a row never ends on a lone short pill. */
+html[data-skin='foil'] .sk-plate :is(.sk-period, .sk-role, .sk-platform, .sk-client, .sk-credit) {
+	flex: 1 0 auto;
+	padding: 1cqw 2.2cqw;
+	text-align: center;
+	border-radius: 3cqw;
+	background: var(--ink);
+	color: var(--card);
+	white-space: nowrap;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The rules text, set in the text box. */
+html[data-skin='foil'] .sk-plate .sk-summary {
+	flex: 1 1 100%;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 6;
+	overflow: hidden;
+	padding: 1.2cqw 0.6cqw 0;
+	color: var(--ink);
+	font: 600 clamp(0.6875rem, 3.5cqw, 0.9375rem) / 1.3 var(--sans);
+	letter-spacing: 0;
+}
+
+/* Where anchor positioning is supported, the text box grows up from the foot to fit what is in
+   it and the art window takes the rest, so no card leaves the box half empty. The first line of
+   the box is the anchor (--foil-box); without one (the liner) the fixed layout above stands. The
+   foil moves onto the plate itself, which is in flow so the window may anchor to its content. */
+@supports (anchor-scope: --foil-box) {
+	html[data-skin='foil'] .slot:not(.player, .ticket) .front {
+		anchor-scope: --foil-box;
+	}
+
+	html[data-skin='foil'] .slot:not(.player, .ticket) .sk-plate {
+		position: relative;
+		inset: auto;
+		z-index: auto;
+		flex: 1 1 auto;
+		min-height: 0;
+		margin: 3.5cqw;
+		align-content: flex-end;
+		padding: 50cqw 4.5cqw 11cqw;
+		background: var(--foil-sheet);
+		box-shadow: var(--foil-rim);
+	}
+
+	html[data-skin='foil']
+		.slot:not(.player, .ticket)
+		.sk-plate
+		> .sk-of
+		+ :is(.sk-period, .sk-role, .sk-platform, .sk-client, .sk-credit),
+	html[data-skin='foil'] .slot:not(.player, .ticket) .sk-plate > .sk-of + .sk-title + .sk-summary {
+		anchor-name: --foil-box;
+	}
+
+	/* In flow, but painted over the box. */
+	html[data-skin='foil']
+		.slot:not(.player, .ticket)
+		.sk-plate
+		> :is(.sk-period, .sk-role, .sk-platform, .sk-client, .sk-credit, .sk-summary) {
+		position: relative;
+	}
+
+	/* The text box. */
+	html[data-skin='foil'] .slot:not(.player, .ticket) .sk-plate::before {
+		inset: calc(anchor(--foil-box top, 78cqw) - 2.5cqw) 2.5cqw 9cqw;
+		z-index: auto;
+		border-radius: 0;
+		background: var(--card);
+		box-shadow: 0 0 0 0.5cqw color-mix(in oklab, var(--field) 60%, var(--ink));
+		mask: none;
+	}
+
+	html[data-skin='foil'] .slot:not(.player, .ticket) .sk-plate::after {
+		z-index: 1;
+		bottom: calc(anchor(--foil-box top, 55cqw) + 5cqw);
+		height: auto;
+	}
+
+	html[data-skin='foil']
+		.slot:not(.player, .ticket)
+		.front
+		:is(.art, .pic, .screen, .photo, .winw, .sender, .cols) {
+		bottom: calc(anchor(--foil-box top, 58.5cqw) + 5cqw);
+		height: auto;
+	}
+
+	html[data-skin='foil'] .slot:not(.player, .ticket) .sk-plate .sk-badge {
+		top: calc(anchor(--foil-box top, 78cqw) - 8cqw);
+		z-index: 2;
+	}
+
+	/* The liner has no box: see below. */
+	html[data-skin='foil'] .slot.liner .sk-plate::before {
+		display: none;
+	}
+
+	html[data-skin='foil'] .slot.liner .sk-plate::after {
+		bottom: auto;
+		height: 101cqw;
+	}
+}
+
+/* The liner's front is its principles: the window runs down to the footer and the box goes. */
+html[data-skin='foil'] .liner .front > ol {
+	height: 101cqw;
+	gap: 4cqw;
+	padding: 0 7cqw;
+	list-style: none;
+}
+
+/* Set large, the principles wrap, so they wipe in rather than type (width would re-flow them). */
+html[data-skin='foil'] .liner .front > ol > li {
+	width: auto;
+	height: auto;
+	overflow: visible;
+	white-space: normal;
+	font: 700 6cqw / 1.2 var(--foil-face);
+	letter-spacing: 0;
+	text-transform: none;
+	animation-name: none;
+}
+
+html[data-skin='foil'] .liner .front > ol > li + li {
+	padding-top: 4cqw;
+	border-top: 0.6cqw solid var(--field);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html[data-skin='foil'].js:not(.still) .liner .front > ol > li {
+		animation-name: foil-type;
+		animation-fill-mode: backwards;
+	}
+}
+
+@keyframes foil-type {
+	0% {
+		clip-path: inset(0 100% 0 0);
+	}
+
+	18%,
+	88% {
+		clip-path: inset(0);
+	}
+
+	100% {
+		clip-path: inset(0 100% 0 0);
+	}
+}
+
+html[data-skin='foil'] .liner .sk-plate::before {
+	background: var(--foil-sheet);
+	mask:
+		linear-gradient(var(--ink) 0 0),
+		linear-gradient(var(--ink) 0 0) 2.5cqw 17cqw / calc(100% - 5cqw) 101cqw no-repeat;
+	mask-composite: exclude;
+}
+
+html[data-skin='foil'] .liner .sk-plate::after {
+	height: 101cqw;
+}
+
+html[data-skin='foil'] .slot.liner:not(.player, .ticket) .sk-plate .sk-badge {
+	top: 115cqw;
+}
+
+/* Footer: family on the left, rarity and set number on the right. */
+html[data-skin='foil'] .sk-plate :is(.sk-family-code, .sk-family, .sk-no, .sk-of) {
+	position: absolute;
+	bottom: 2.5cqw;
+	height: 5.4cqw;
+	display: flex;
+	align-items: center;
+	background: var(--ink);
+	color: var(--card);
+}
+
+html[data-skin='foil'] .sk-plate .sk-family-code {
+	left: 2.5cqw;
+	padding: 0 1.6cqw;
+	border-radius: 3cqw 0 0 3cqw;
+	background: var(--card);
+	color: var(--ink);
+}
+
+html[data-skin='foil'] .sk-plate .sk-family {
+	left: 2.5cqw;
+	margin-left: max(7.6cqw, calc(3.2cqw + 2.2ch));
+	padding: 0 2.2cqw 0 1.4cqw;
+	border-radius: 0 3cqw 3cqw 0;
+}
+
+html[data-skin='foil'] .sk-plate .sk-of {
+	right: 2.5cqw;
+	padding-right: 2cqw;
+	border-radius: 0 3cqw 3cqw 0;
+}
+
+html[data-skin='foil'] .sk-plate .sk-of::before {
+	content: '/';
+}
+
+html[data-skin='foil'] .sk-plate .sk-no {
+	right: calc(4.5cqw + 3ch);
+	padding-left: 2cqw;
+	border-radius: 3cqw 0 0 3cqw;
+}
+
+/* The rarity mark: a shape by kind, no words. */
+html[data-skin='foil'] .sk-plate .sk-no::before {
+	content: '';
+	position: absolute;
+	right: calc(100% + 1.8cqw);
+	width: 4.4cqw;
+	aspect-ratio: 1;
+	background: linear-gradient(
+		135deg,
+		var(--card),
+		var(--silver) 55%,
+		color-mix(in oklab, var(--silver) 60%, var(--ink))
+	);
+	filter: drop-shadow(0 0 0.4cqw var(--ink));
+	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+html[data-skin='foil'] [data-kind='article'] .sk-no::before {
+	clip-path: inset(8% round 0.6cqw);
+}
+
+html[data-skin='foil'] [data-kind='photo'] .sk-no::before {
+	clip-path: circle(48%);
+}
+
+html[data-skin='foil'] [data-kind='person'] .sk-no::before {
+	clip-path: polygon(
+		50% 0,
+		63% 35%,
+		100% 38%,
+		71% 61%,
+		81% 100%,
+		50% 78%,
+		19% 100%,
+		29% 61%,
+		0 38%,
+		37% 35%
+	);
+}
+
+html[data-skin='foil'] [data-kind='practice'] .sk-no::before {
+	clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+}
+
+/* ---- the player card: full art ---------------------------------------------- */
+
+html[data-skin='foil'] .player .front .frame {
+	position: absolute;
+	inset: 3.5cqw;
+	z-index: 1;
+	margin: 0;
+	border: 0;
+	border-radius: 3cqw;
+}
+
+html[data-skin='foil'] .player .front .frame img {
+	filter: saturate(1.05) contrast(1.05);
+}
+
+html[data-skin='foil'] .player .front .open {
+	inset: 16cqw 2.5cqw auto auto;
+	padding: 1.1cqw 2.4cqw;
+	border: 0.5cqw solid var(--ink);
+	border-radius: 3cqw;
+	background: var(--field);
+	color: var(--on-field);
+	font: 700 clamp(0.625rem, 2.3cqw, 0.6875rem) / 1 var(--foil-face);
+	text-transform: uppercase;
+}
+
+html[data-skin='foil'] .player .sk-plate {
+	align-content: flex-end;
+}
+
+html[data-skin='foil'] .player .sk-plate::before {
+	background: none;
+	mask: none;
+	box-shadow:
+		inset 0 0 0 0.8cqw color-mix(in oklab, var(--silver) 70%, var(--card)),
+		inset 0 0 0 1.3cqw color-mix(in oklab, var(--field) 60%, var(--ink));
+}
+
+html[data-skin='foil'] .player .sk-plate::after {
+	display: none;
+}
+
+html[data-skin='foil'] .player .sk-plate .sk-badge {
+	top: 16cqw;
+	left: 2.5cqw;
+}
+
+html[data-skin='foil'] .player .sk-plate .sk-summary {
+	background: color-mix(in oklab, var(--card) 92%, transparent);
+}
+
+/* ---- the holo sheen: the hovered or pressed card, and one sweep as a card lands.
+   Never under reduced motion or still (the shared sheet also stops .is-seen there). */
+
+html[data-skin='foil'] .sk-fx {
+	display: block;
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.3s var(--ease);
+	background:
+		radial-gradient(
+			circle at var(--px, 50%) var(--py, 50%),
+			color-mix(in oklab, var(--card) 55%, transparent),
+			transparent 40%
+		),
+		repeating-linear-gradient(
+				115deg,
+				color-mix(in oklab, var(--red) 45%, transparent) 0 5%,
+				color-mix(in oklab, var(--yellow) 45%, transparent) 10%,
+				color-mix(in oklab, var(--green) 45%, transparent) 15%,
+				color-mix(in oklab, var(--blue) 45%, transparent) 20%,
+				color-mix(in oklab, var(--red) 45%, transparent) 25%
+			)
+			var(--px, 50%) var(--py, 50%) / 260% 260%;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+	html[data-skin='foil']:not(.still) .slot:hover .sk-fx {
+		opacity: 0.6;
+		mix-blend-mode: color-dodge;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* A finger resting on the card: the same sheen, following it. */
+	html[data-skin='foil']:not(.still) .slot.is-pressed .sk-fx {
+		opacity: 0.6;
+		mix-blend-mode: color-dodge;
+	}
+
+	/* The first time a card is on screen, the rainbow runs across it once. */
+	html[data-skin='foil']:not(.still) .slot.is-seen .sk-fx {
+		animation: foil-sweep 1.4s var(--ease);
+	}
+}
+
+/* The blend is in the keyframes so it is gone once the sweep ends. */
+@keyframes foil-sweep {
+	from {
+		opacity: 0;
+		mix-blend-mode: color-dodge;
+		background-position:
+			0 0,
+			0% 0%;
+	}
+
+	40% {
+		opacity: 0.5;
+	}
+
+	to {
+		opacity: 0;
+		mix-blend-mode: color-dodge;
+		background-position:
+			0 0,
+			100% 100%;
+	}
+}
+
+/* ---- the back --------------------------------------------------------------- */
+
+html[data-skin='foil'] .back {
+	--title-size: 6cqw;
+	box-shadow:
+		inset 0 0 0 0.8cqw var(--field),
+		inset 0 0 0 1.2cqw var(--silver);
+}
+
+html[data-skin='foil'] .article .back {
+	--title-size: 4.2cqw;
+}
+
+/* The player back is the fullest; a smaller name keeps it from scrolling on a 320px phone. */
+html[data-skin='foil'] .player .back {
+	--title-size: 5cqw;
+}
+
+html[data-skin='foil'] .back .bh {
+	margin: 1.2cqw 1.2cqw 0;
+	border-radius: 3.3cqw 3.3cqw 0 0;
+}
+
+html[data-skin='foil'] .back .bb {
+	margin: 0 1.2cqw 1.2cqw;
+}
+
+html[data-skin='foil'] .back :is(h2, h3) {
+	font-family: var(--foil-face);
+	font-weight: 700;
+	font-stretch: normal;
+	letter-spacing: 0;
+}
+
+html[data-skin='foil'] .back h2 {
+	font-size: var(--title-size);
+	line-height: 1.08;
+}
+
+html[data-skin='foil'] .back h3 {
+	font-size: clamp(0.625rem, 2.6cqw, 0.75rem);
+	text-transform: uppercase;
+}
+
+/* Abilities: each highlight on its own row with a pip of the card's colour. The dotted rule below
+   is the only one between rows: the format's own rule under each row goes. */
+html[data-skin='foil']
+	.back
+	:is(.tracks, .queue, .points, .feats, .eps, .record, .principles)
+	> li {
+	padding-left: 2cqw;
+	border-bottom: 0;
+	border-left: 1.2cqw solid var(--field);
+}
+
+html[data-skin='foil']
+	.back
+	:is(.tracks, .queue, .points, .feats, .eps, .record, .principles)
+	> li
+	+ li {
+	position: relative;
+	border-top: 1px solid transparent;
+}
+
+/* The dotted rule is drawn on the border's line, a little clear of the pip. */
+html[data-skin='foil']
+	.back
+	:is(.tracks, .queue, .points, .feats, .eps, .record, .principles)
+	> li
+	+ li::after {
+	content: '';
+	position: absolute;
+	inset: -1px 0 auto 0.6cqw;
+	border-top: 1px dotted color-mix(in oklab, currentColor 45%, transparent);
+}
+
+/* Clear of the last row, the cast's progress bar. */
+html[data-skin='foil'] .back .tv .timeline {
+	margin-top: 1cqw;
+}
+
+/* The highlight lists take the back's spare height: the rows grow (up to a
+   point) and spread, so the card is filled by its abilities rather than
+   ending halfway down. */
+html[data-skin='foil']
+	.back
+	:is(.jcard .tracks, .tv .queue, .clip .points, .cover .feats, .entry .eps) {
+	flex: 1 0 auto;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-evenly;
+	gap: 0;
+}
+
+html[data-skin='foil']
+	.back
+	:is(.jcard .tracks, .tv .queue, .clip .points, .cover .feats, .entry .eps)
+	> li {
+	flex: 1 0 auto;
+	max-height: 20cqw;
+	align-content: center;
+	padding-block: 1.4cqw;
+	font-size: max(0.75rem, 3.5cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='foil'] .back .cover .feats > li {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+}
+
+/* The listing's number is already in the bar above it. */
+html[data-skin='foil'] .back .entry .slotline .ch {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* The polaroid's bar sits at the top like every other back. */
+html[data-skin='foil'] .polaroid .back .bh {
+	position: static;
+}
+
+/* The back of a print: the place large at the top, the inscription written on ruled lines that run
+   on to the foot of the card. Every line is one rule tall, so a wrapped line stays on the rules. */
+html[data-skin='foil'] .back .photoback {
+	--foil-rule: max(2rem, 11cqw);
+	justify-content: flex-start;
+	gap: 4cqw;
+	padding: 9cqw 7cqw 6cqw;
+}
+
+html[data-skin='foil'] .back .photoback h2 {
+	font-size: max(1.75rem, 12cqw);
+}
+
+html[data-skin='foil'] .back .photoback .inscription {
+	flex: 1 0 auto;
+	background: repeating-linear-gradient(
+		transparent 0 calc(var(--foil-rule) - 1px),
+		color-mix(in oklab, var(--ink) 35%, transparent) calc(var(--foil-rule) - 1px) var(--foil-rule)
+	);
+	font-size: max(1rem, 5.4cqw);
+	line-height: var(--foil-rule);
+}
+
+html[data-skin='foil'] .back .photoback .inscription li {
+	padding: 0;
+	border: 0;
+}
+
+/* How I work scrolls. Its heading, paragraphs and each item with the gap after it are whole numbers
+   of body lines (lh), and the space above the list takes the remainder of the box's height (100cqh,
+   the body is a size container), so at rest the box ends on a whole line instead of slicing one. */
+html[data-skin='foil'] .liner .back .bb {
+	container-type: size;
+	gap: 0;
+	margin-bottom: 4cqw;
+	padding-bottom: 0;
+}
+
+html[data-skin='foil'] .liner .back .bb > h2 {
+	font-size: 6.6cqw;
+	line-height: 2lh;
+}
+
+/* Three quarters of a line above each dotted rule and below it, as above the first item. With the
+   half line under each heading, an item and the gap after it are a whole number of lines, so every
+   paragraph line sits on one grid, a quarter line off the list's top. The space above the list
+   puts that grid flush with the bottom edge. */
+html[data-skin='foil'] .back .principles {
+	gap: 0.75lh;
+	margin-top: mod(100cqh - 0.25lh, 1lh);
+}
+
+html[data-skin='foil'] .back .principles > li {
+	padding-top: 0.75lh;
+}
+
+/* The dotted rule between items takes no line of its own. */
+html[data-skin='foil'] .back .principles > li + li {
+	margin-top: -1px;
+}
+
+html[data-skin='foil'] .back .principles h3 {
+	margin-bottom: 0.5lh;
+	font-size: 0.9em;
+	line-height: 1lh;
+}
+
+/* Equipment: the stack as outlined pills. */
+html[data-skin='foil'] .back :is(.jcard, .cover, .stats) dl dd {
+	display: inline-block;
+	padding: 0 0.6em;
+	border: 1px solid currentColor;
+	border-radius: 1em;
+}
+
+/* One column on the tape and player backs: two columns left 13-20 characters a line. */
+html[data-skin='foil'] .back .jcard .body {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-skin='foil'] .back .jcard .spine {
+	display: none;
+}
+
+html[data-skin='foil'] .back .jcard .sides {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: 1fr auto;
+}
+
+html[data-skin='foil'] .back .jcard .sides section + section {
+	padding-bottom: 5cqw;
+	border-left: 0;
+	border-top: 1px dotted color-mix(in oklab, currentColor 45%, transparent);
+}
+
+html[data-skin='foil'] .back .jcard .topics {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.2cqw 2.4cqw;
+}
+
+/* Side B's stack: a row each, label left and pill right, like the player's stats. */
+html[data-skin='foil'] .back .jcard .sides dl {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.6cqw;
+}
+
+html[data-skin='foil'] .back .jcard .sides dl div {
+	display: flex;
+	justify-content: space-between;
+}
+
+/* Side B's topics: outlined pills, like the stack. */
+html[data-skin='foil'] .back .jcard .topics li {
+	padding: 0 0.6em;
+	border: 1px solid currentColor;
+	border-radius: 1em;
+}
+
+html[data-skin='foil'] .back .jcard .sides dl div,
+html[data-skin='foil'] .back .stats dl div {
+	gap: 1.2cqw;
+	align-items: center;
+}
+
+html[data-skin='foil'] .back .stats dl {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1cqw;
+}
+
+html[data-skin='foil'] .back .stats dl div {
+	display: flex;
+	justify-content: space-between;
+	padding: 0.8cqw 2.4cqw;
+}
+
+html[data-skin='foil'] .back .stats .record li {
+	align-items: baseline;
+}
+
+/* ---- the ticket: a full card with a scratch-off stub; torn, its back fills the card ---- */
+
+html[data-skin='foil'] .ticket .front {
+	padding: 20.5cqw 6cqw 13cqw;
+	background: var(--ink);
+	border: var(--rule) solid var(--ink);
+	border-radius: 4.5cqw;
+}
+
+/* The plate frames the whole window here, so its cut-out runs down to the footer. */
+html[data-skin='foil'] .ticket .sk-plate::before {
+	mask:
+		linear-gradient(var(--ink) 0 0),
+		linear-gradient(var(--ink) 0 0) 2.5cqw 17cqw / calc(100% - 5cqw) calc(100% - 26.5cqw) no-repeat;
+	mask-composite: exclude;
+}
+
+html[data-skin='foil'] .ticket .sk-plate::after {
+	height: auto;
+	bottom: 9.5cqw;
+}
+
+/* Under the name bar, on the window's top edge: the foot of the card is the footer's. */
+html[data-skin='foil'] .ticket .sk-plate .sk-badge {
+	top: 14cqw;
+	left: 5cqw;
+}
+
+html[data-skin='foil'] .ticket .front .main {
+	border: 0;
+	border-radius: 1.5cqw 0 0 1.5cqw;
+	box-shadow: none;
+	padding: 4cqw 4cqw 9cqw;
+}
+
+/* The name bar says it; the heading stays for assistive tech. */
+html[data-skin='foil'] .ticket .front .main > h2 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* The footer carries the number; the label keeps one line, on the tease's left edge. */
+html[data-skin='foil'] .ticket .front .main .meta {
+	justify-content: flex-start;
+	margin-top: 2cqw;
+}
+
+html[data-skin='foil'] .ticket .front .main .meta .cat {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+html[data-skin='foil'] .ticket .front .main .meta .cat + * {
+	white-space: nowrap;
+}
+
+/* The offer is the card's text: set large, it fills the window down to the code. */
+html[data-skin='foil'] .ticket .front .main .tease {
+	margin-block: auto;
+	font: 700 max(1rem, 8cqw) / 1.15 var(--foil-face);
+	letter-spacing: 0;
+}
+
+html[data-skin='foil'] .ticket .front .code {
+	border-radius: 1cqw;
+}
+
+html[data-skin='foil'] .ticket .front .stub {
+	border-radius: 0 1.5cqw 1.5cqw 0;
+}
+
+/* The stub as a silver scratch-off panel. */
+html[data-skin='foil'] .ticket .stub.fr {
+	border: 0.5cqw solid var(--ink);
+	color: var(--ink);
+	background:
+		linear-gradient(
+			118deg,
+			transparent 30%,
+			color-mix(in oklab, var(--card) 55%, transparent) 45%,
+			transparent 60%
+		),
+		repeating-linear-gradient(
+			45deg,
+			color-mix(in oklab, var(--ink) 14%, transparent) 0 1px,
+			transparent 1px 1.4cqw
+		),
+		repeating-linear-gradient(
+			-45deg,
+			color-mix(in oklab, var(--ink) 14%, transparent) 0 1px,
+			transparent 1px 1.4cqw
+		),
+		linear-gradient(
+			170deg,
+			color-mix(in oklab, var(--red) 30%, var(--silver)),
+			color-mix(in oklab, var(--yellow) 30%, var(--silver)) 30%,
+			color-mix(in oklab, var(--green) 30%, var(--silver)) 55%,
+			color-mix(in oklab, var(--blue) 30%, var(--silver)) 80%,
+			var(--silver)
+		);
+	box-shadow: inset 0 0 0 0.6cqw color-mix(in oklab, var(--card) 70%, transparent);
+}
+
+html[data-skin='foil'] .ticket .stub.fr b {
+	font: 700 5.4cqw / 1.05 var(--foil-face);
+	font-stretch: normal;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	align-self: center;
+}
+
+/* Torn: the ticket turns into its back, filling the window. */
+html[data-skin='foil'] .ticket.is-torn .main {
+	display: none;
+}
+
+html[data-skin='foil'] .ticket.is-torn .stubwrap {
+	width: 100%;
+	margin-left: 0;
+	transform: none;
+}
+
+html[data-skin='foil'] .ticket.is-torn .stubshadow {
+	opacity: 0;
+}
+
+html[data-skin='foil'] .ticket.is-torn .shadow {
+	clip-path: inset(0);
+}
+
+html[data-skin='foil'] .ticket .stub.bk {
+	gap: 4cqw;
+	padding: 5cqw;
+	border: 0.5cqw solid var(--ink);
+	border-radius: 1.5cqw;
+}
+
+html[data-skin='foil'] .ticket .stub.bk .open b {
+	padding: 1cqw 2.4cqw;
+	border-radius: 3cqw;
+	font: 700 max(0.875rem, 4.6cqw) / 1.1 var(--foil-face);
+	font-stretch: normal;
+}
+
+html[data-skin='foil'] .ticket .actions {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1cqw;
+}
+
+html[data-skin='foil'] .ticket .actions .go {
+	justify-content: flex-start;
+	padding: 0 3cqw;
+	border-left: 1.4cqw solid var(--field);
+	border-radius: 1cqw;
+}
+
+html[data-skin='foil'] .ticket .actions .put-back {
+	justify-content: center;
+	border-left-width: var(--rule);
+}
+
+/* The slide's plate is foil, like the front, not a flat field. */
+html[data-skin='foil'] .back .mount .plate {
+	background:
+		linear-gradient(
+			118deg,
+			transparent 30%,
+			color-mix(in oklab, var(--card) 22%, transparent) 45%,
+			transparent 60%
+		),
+		repeating-linear-gradient(
+			-30deg,
+			transparent 0 1.2cqw,
+			color-mix(in oklab, var(--card) 10%, transparent) 1.2cqw 1.5cqw
+		),
+		linear-gradient(
+			160deg,
+			color-mix(in oklab, var(--field) 70%, var(--silver)),
+			var(--field) 40%,
+			color-mix(in oklab, var(--field) 75%, var(--ink))
+		);
+	box-shadow:
+		inset 0 0 0 0.8cqw color-mix(in oklab, var(--silver) 70%, var(--card)),
+		inset 0 0 0 1.3cqw color-mix(in oklab, var(--field) 50%, var(--ink));
+}
+
+/* The slide's mount sets its title across the plate; Unbounded is wider than the display face. */
+html[data-skin='foil'] .back .mount .plate h2 {
+	font-size: 8.5cqw;
+	overflow-wrap: anywhere;
+}
+
+/* Forced colours drop box-shadows and gradients, so the window, the text box and the plate's inner
+   frame lose their edges: they get an outline instead, in the system's text colour. Where the plate
+   is the whole frame (ticket, player), the outline sits on the frame's inner edge. The polaroid's
+   ruled lines are decoration and go; its text stays. */
+@media (forced-colors: active) {
+	html[data-skin='foil'] .sk-plate::after,
+	html[data-skin='foil'] .sk-plate::before {
+		outline: 1px solid CanvasText;
+	}
+
+	html[data-skin='foil'] .ticket .sk-plate::before {
+		outline-offset: -1.1cqw;
+	}
+
+	html[data-skin='foil'] .player .sk-plate::before {
+		outline-offset: -1.3cqw;
+	}
+}
