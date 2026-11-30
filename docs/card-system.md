@@ -210,7 +210,7 @@ map and a width in `formats.css`.
 
 A skin is a folder, a font and nothing else. Everything is discovered from `src/skins/*`: the
 registry, the `<head>` entry, the switcher chip and its order, the custom-property block, the contrast
-solving, the test loops and the asset budgets. **Adding one edits no shared file.** Vamp is the
+solving, the test loops and the asset budgets. **Adding one edits no shared file.** Vamp (labelled "Default" in the switcher, as its name means nothing to a visitor) is the
 current look and the default; it lives in the base cascade and is never switched off.
 
 ### How it works
@@ -223,7 +223,11 @@ current look and the default; it lives in the base cascade and is never switched
   the page falls back to vamp.
 - A non-default skin's CSS is one same-origin sheet, `/skins/NAME.<hash>.css`, served `immutable`
   (`firebase.json`), carrying the skin's palette block, its solved pigments and your stylesheets.
-- The switcher is a radiogroup in `.bar` (`aria-label="Skin"`, 44px chips). It stores the choice, sets
+- The switcher is one small text button in `.bar` (`.look-toggle`, "Skin: Default", `aria-expanded`,
+  `aria-controls`). It opens a radiogroup (`aria-label="Skin"`, 44px options) as a panel under it,
+  out of the flow, so nothing moves. The panel is `hidden` on every load (not focusable, not in the
+  accessibility tree); a choice, Escape, a press outside and Tab away close it, and focus that was
+  inside returns to the button. A choice stores it, sets
   `data-skin`, loads the sheet, waits for `document.fonts.ready` and re-runs `fit()`. It is not
   rendered while vamp is the only skin. Only the active skin's sheet stays enabled (`link[data-skin-sheet]`
   `.disabled`), so a switch and back leaves the page as a fresh visit; a test asserts it.
@@ -340,7 +344,7 @@ are generated and ignored. If a skin cannot be built without a shared change (a 
 budget), stop and raise it: that change is made once, on the setup, not in a skin's commit.
 
 One skin is one commit. The orders are handed out so parallel skins do not collide: foil 1,
-teletekst 2, leadsheet 3, kwartet 4, blueprint 5, catalogue 6.
+teletekst 2, leadsheet 3, blueprint 5 (4 and 6 were looks that were dropped).
 
 ### Adding one, in order
 

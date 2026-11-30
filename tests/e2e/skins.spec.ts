@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { test as plain, expect as plainExpect } from '@playwright/test';
+import { test as plain, expect as plainExpect, type Page } from '@playwright/test';
 import {
 	test,
 	expect,
@@ -21,6 +21,12 @@ const VAMP_PAPER = 'rgb(242, 238, 227)';
 const rgb = (hex: string) =>
 	`rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 const other = firstOther;
+/** The small button opens the options; they are not on the page until it does. */
+const openSwitcher = async (page: Page) => {
+	const toggle = page.locator('.look-toggle');
+	if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+	return page.getByRole('radiogroup', { name: 'Skin' });
+};
 const skinRequests = (urls: string[]) => urls.filter((u) => /\/skins\/[^/]+\.css/.test(u));
 
 test.describe('skins', () => {
@@ -57,21 +63,22 @@ test.describe('skins', () => {
 		page.on('request', (r) => urls.push(r.url()));
 		await page.goto('/');
 		await page.waitForTimeout(900);
-		const group = page.getByRole('radiogroup', { name: 'Skin' });
+		const group = await openSwitcher(page);
 		await expect(group.getByRole('radio')).toHaveCount(skins.length);
 		await expect(group.getByRole('radio', { name: skinMeta(DEFAULT).label })).toBeChecked();
 
 		const chip = group.getByRole('radio', { name: o.label });
 		await chip.click();
 		await expect(page.locator('html')).toHaveAttribute('data-skin', o.name);
-		await expect(chip).toBeChecked();
+		await expect(group).toBeHidden(); // a choice collapses the options
+		await expect(page.locator('.look-now')).toHaveText(o.label);
 		expect(await page.evaluate(() => localStorage.getItem('skin'))).toBe(o.name);
 		expect(skinRequests(urls)).toHaveLength(1);
 		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
 			rgb(o.paper),
 		);
 
-		await group.getByRole('radio', { name: skinMeta(DEFAULT).label }).click();
+		await (await openSwitcher(page)).getByRole('radio', { name: skinMeta(DEFAULT).label }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-skin', DEFAULT);
 		expect(await page.evaluate(() => localStorage.getItem('skin'))).toBeNull();
 		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
@@ -102,6 +109,7 @@ test.describe('skins', () => {
 		}, VAMP_PAPER);
 		await page.goto('/');
 		await page.waitForTimeout(500);
+		await openSwitcher(page);
 		await page.locator(`[data-skin-choice="${o.name}"]`).click();
 		await expect(page.locator('html')).toHaveAttribute('data-skin', o.name);
 		await page.reload();
@@ -119,42 +127,123 @@ test.describe('skins', () => {
 		);
 	});
 
-	test('the switcher works from the keyboard and is big enough to touch', async ({ page }) => {
+	test('the switcher starts collapsed; its button is quiet and big enough to touch', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await page.waitForTimeout(900);
+		const toggle = page.locator('.look-toggle');
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(toggle).toHaveAttribute('aria-controls', 'skin-options');
+		await expect(toggle).toHaveText(`Skin: ${skinMeta(DEFAULT).label}`);
+		// Collapsed: not in the accessibility tree and not focusable.
+		await expect(page.getByRole('radiogroup', { name: 'Skin' })).toHaveCount(0);
+		await expect(page.locator('.skins')).toBeHidden();
+		await expect(page.locator('.skins')).toHaveAttribute('hidden', '');
+		// Quieter than the "Pause motion" chip: no box, no shadow, not louder type.
+		const look = await page.evaluate(() => {
+			const t = getComputedStyle(document.querySelector('.look-toggle')!);
+			const p = getComputedStyle(document.querySelector('.still-toggle')!);
+			return {
+				shadow: t.boxShadow,
+				border: t.borderTopWidth,
+				height: document.querySelector('.look-toggle')!.getBoundingClientRect().height,
+				fontSize: parseFloat(t.fontSize),
+				pauseSize: parseFloat(p.fontSize),
+				opacity: +t.opacity,
+			};
+		});
+		expect(look.shadow).toBe('none');
+		expect(look.border).toBe('0px');
+		expect(look.height).toBeGreaterThanOrEqual(44);
+		expect(look.fontSize).toBeLessThanOrEqual(look.pauseSize);
+		expect(look.opacity).toBeLessThan(1);
+		// Opened, every option is 44px high.
+		await openSwitcher(page);
+		const heights = await page
+			.locator('.skins [role=radio]')
+			.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+		expect(heights.length).toBeGreaterThan(1);
+		for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+	});
+
+	test('the switcher works from the keyboard', async ({ page }) => {
 		const o = other!;
 		await page.goto('/');
 		await page.waitForTimeout(900);
-		// The chips are drawn small (28px); what a thumb hits is 44px: the chip's
-		// width, and 22px above and below its middle, land on the chip itself.
-		const chips = page.locator('.skins [role=radio]');
-		const reach = await chips.evaluateAll((els) =>
-			els.map((e) => {
-				const r = e.getBoundingClientRect();
-				const x = r.left + r.width / 2;
-				const y = r.top + r.height / 2;
-				const hit = (dy: number): boolean => document.elementFromPoint(x, y + dy) === e;
-				return { width: r.width, height: r.height, above: hit(-21), below: hit(21) };
-			}),
-		);
-		expect(reach.length).toBeGreaterThan(1);
-		for (const r of reach) {
-			expect(r.width).toBeGreaterThanOrEqual(44);
-			expect(r.height).toBeLessThanOrEqual(32);
-			expect(r.above && r.below, 'a 44px tall touch area').toBe(true);
-		}
+		const toggle = page.locator('.look-toggle');
 		const chip = page.locator(`[data-skin-choice="${o.name}"]`);
 		await page.keyboard.press('Tab'); // out of the page's start, so :focus-visible follows keys
-		await chip.focus();
-		await page.keyboard.press('Shift+Tab');
+		await toggle.focus();
+		// Collapsed, Tab leaves the options out.
 		await page.keyboard.press('Tab');
-		await expect(chip).toBeFocused();
-		// A chip draws its focus ring as corner brackets on ::after (table.css).
-		expect(await chip.evaluate((el) => getComputedStyle(el, '::after').borderTopWidth)).toBe('3px');
+		await expect(page.locator('.skins [role=radio]:focus')).toHaveCount(0);
+		await page.keyboard.press('Shift+Tab');
+		await expect(toggle).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		// Every option is a tab stop now.
+		await page.keyboard.press('Tab');
+		await expect(page.locator('.skins [role=radio]').first()).toBeFocused();
+		await chip.focus();
 		await page.keyboard.press('Enter');
 		await expect(page.locator('html')).toHaveAttribute('data-skin', o.name);
-		await expect(chip).toBeChecked();
-		await expect(chip).toBeFocused();
+		// The choice collapses the options and focus goes back to the button.
+		await expect(page.locator('.skins')).toBeHidden();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(toggle).toBeFocused();
 		await page.keyboard.press('Space');
 		await expect(chip).toBeChecked();
+		await expect(chip).toBeVisible();
+	});
+
+	test('Escape, a press outside and Tab away collapse the options', async ({ page }) => {
+		await page.goto('/');
+		await page.waitForTimeout(900);
+		const toggle = page.locator('.look-toggle');
+		const group = page.locator('.skins');
+		// Escape, with focus inside: it returns to the button.
+		await openSwitcher(page);
+		await page.locator('.skins [role=radio]').first().focus();
+		await page.keyboard.press('Escape');
+		await expect(group).toBeHidden();
+		await expect(toggle).toBeFocused();
+		await expect(page.locator('html')).toHaveAttribute('data-skin', DEFAULT);
+		// A press outside.
+		await openSwitcher(page);
+		await page.mouse.click(5, 400);
+		await expect(group).toBeHidden();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		// The button again closes it.
+		await toggle.click();
+		await expect(group).toBeVisible();
+		await toggle.click();
+		await expect(group).toBeHidden();
+		// Tab out of the last option.
+		await toggle.click();
+		await page.locator('.skins [role=radio]').last().focus();
+		await page.keyboard.press('Tab');
+		await expect(group).toBeHidden();
+	});
+
+	test('the open options sit over the page without moving it or blocking a card', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await page.waitForTimeout(900);
+		const turn = page.locator('.slot .turn').first();
+		const measure = () =>
+			page.evaluate(() => ({
+				bar: document.querySelector('.bar')!.getBoundingClientRect().height,
+				table: document.querySelector('.table')!.getBoundingClientRect().top,
+			}));
+		const before = await measure();
+		await openSwitcher(page);
+		expect(await measure()).toEqual(before);
+		await page.keyboard.press('Escape');
+		await turn.scrollIntoViewIfNeeded();
+		await turn.click();
+		await expect(page.locator('.slot.is-flipped')).toHaveCount(1);
 	});
 
 	test('a switch turns every card to its front and puts the stub back', async ({ page }) => {
@@ -168,13 +257,13 @@ test.describe('skins', () => {
 		await expect(page.locator('.slot.is-flipped')).toHaveCount(2);
 		await expect(page.locator('.slot.is-torn')).toHaveCount(1);
 
-		const chip = page.locator(`[data-skin-choice="${o.name}"]`);
-		await chip.focus();
+		await openSwitcher(page);
+		await page.locator(`[data-skin-choice="${o.name}"]`).focus();
 		await page.keyboard.press('Enter');
 		await expect(page.locator('html')).toHaveAttribute('data-skin', o.name);
 		await expect(page.locator('.slot.is-flipped')).toHaveCount(0);
 		await expect(page.locator('.slot.is-torn')).toHaveCount(0);
-		await expect(chip).toBeFocused();
+		await expect(page.locator('.look-toggle')).toBeFocused();
 		// The faces are back as a fresh page has them: fronts open, backs shut.
 		const faces = await page.evaluate(() => ({
 			fronts: [...document.querySelectorAll<HTMLElement>('.slot .front')].filter((f) => f.inert)
@@ -236,10 +325,13 @@ test.describe('skins', () => {
 		const want = await fresh.page.evaluate(read);
 		await fresh.context.close();
 		const back = await open();
-		const group = back.page.getByRole('radiogroup', { name: 'Skin' });
-		await group.getByRole('radio', { name: o.label }).click();
+		await (await openSwitcher(back.page)).getByRole('radio', { name: o.label }).click();
 		await expect(back.page.locator('html')).toHaveAttribute('data-skin', o.name);
-		await group.getByRole('radio', { name: skinMeta(DEFAULT).label }).click();
+		await (
+			await openSwitcher(back.page)
+		)
+			.getByRole('radio', { name: skinMeta(DEFAULT).label })
+			.click();
 		await expect(back.page.locator('html')).toHaveAttribute('data-skin', DEFAULT);
 		await back.page.evaluate(() => document.fonts.ready);
 		await back.page.waitForTimeout(400);
@@ -296,9 +388,11 @@ test.describe('skins', () => {
 		);
 		// The same on a click: the chip does not claim a skin that never arrived.
 		await page.waitForTimeout(900);
+		await openSwitcher(page);
 		await page.locator(`[data-skin-choice="${o.name}"]`).click();
 		await page.waitForTimeout(400);
 		await expect(page.locator('html')).toHaveAttribute('data-skin', DEFAULT);
+		await openSwitcher(page);
 		await expect(page.locator(`[data-skin-choice="${o.name}"]`)).not.toBeChecked();
 	});
 
@@ -316,12 +410,13 @@ test.describe('skins', () => {
 		expect(rule?.headers.find((h) => h.key === 'Cache-Control')?.value).toMatch(/immutable/);
 	});
 
-	test('seven entries fit at 320px with no sideways scroll', async ({ browser, skin }) => {
+	test('seven entries fit at 320px, open, with no sideways scroll', async ({ browser, skin }) => {
 		const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
 		await chooseSkin(context, skin);
 		const page = await context.newPage();
 		await page.goto('/');
 		await page.waitForTimeout(900);
+		await openSwitcher(page);
 		// Seven is the six planned skins and vamp; the build has fewer, so pad with copies of a chip.
 		await page.evaluate(() => {
 			const group = document.querySelector('.skins')!;
@@ -334,13 +429,18 @@ test.describe('skins', () => {
 			}
 		});
 		expect(await page.locator('.skins [role=radio]').count()).toBeGreaterThanOrEqual(7);
-		const m = await page.evaluate(() => ({
-			sw: document.documentElement.scrollWidth,
-			cw: document.documentElement.clientWidth,
-			bar: document.querySelector('.skins')!.getBoundingClientRect().right,
-		}));
+		const m = await page.evaluate(() => {
+			const r = document.querySelector('.skins')!.getBoundingClientRect();
+			return {
+				sw: document.documentElement.scrollWidth,
+				cw: document.documentElement.clientWidth,
+				left: r.left,
+				right: r.right,
+			};
+		});
 		expect(m.sw).toBeLessThanOrEqual(m.cw);
-		expect(m.bar).toBeLessThanOrEqual(m.cw);
+		expect(m.left).toBeGreaterThanOrEqual(0);
+		expect(m.right).toBeLessThanOrEqual(m.cw);
 		await context.close();
 	});
 });
@@ -354,6 +454,7 @@ plain(
 		page.on('request', (r) => urls.push(r.url()));
 		await page.goto(baseURL!);
 		await plainExpect(page.locator('html')).toHaveAttribute('data-skin', 'vamp');
+		await plainExpect(page.locator('.look')).toBeHidden();
 		await plainExpect(page.locator('.skins')).toBeHidden();
 		plainExpect(skinRequests(urls)).toEqual([]);
 		await context.close();

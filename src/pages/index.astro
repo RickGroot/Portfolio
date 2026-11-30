@@ -49,18 +49,28 @@ const person = {
 			))}
 		</ul>
 		{skins.length > 1 && (
-			<div class="skins mono" role="radiogroup" aria-label="Skin">
-				{skins.map((s) => (
-					<button
-						class="skin-chip chip"
-						type="button"
-						role="radio"
-						aria-checked={s.isDefault ? 'true' : 'false'}
-						data-skin-choice={s.name}
-					>
-						{s.label}
-					</button>
-				))}
+			<div class="look mono">
+				<button
+					class="look-toggle"
+					type="button"
+					aria-expanded="false"
+					aria-controls="skin-options"
+				>
+					Skin: <span class="look-now">{skins.find((s) => s.isDefault)?.label}</span>
+				</button>
+				<div id="skin-options" class="skins mono" role="radiogroup" aria-label="Skin" hidden>
+					{skins.map((s) => (
+						<button
+							class="skin-chip"
+							type="button"
+							role="radio"
+							aria-checked={s.isDefault ? 'true' : 'false'}
+							data-skin-choice={s.name}
+						>
+							{s.label}
+						</button>
+					))}
+				</div>
 			</div>
 		)}
 		<button class="still-toggle chip" type="button" aria-pressed="false">

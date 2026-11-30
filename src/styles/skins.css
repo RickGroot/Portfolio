@@ -24,60 +24,90 @@ html.skin-pending body {
 }
 
 /*
- * The switcher: a radio group of chips in .bar, drawn as one small strip so it
- * sits under the contact links instead of beside them in weight. The chips
- * share their rules (no gap, borders overlapped), carry no shadow and are 28px
- * high; ::before keeps what a thumb can hit at 44px, and the rows are 44px
- * apart so those areas never overlap (::after is the focus marks, table.css).
- * The selectors are this long to outrank a skin's own `.chip` rule.
- * Without the script the switcher does nothing, so it is not there.
+ * The switcher: one small text button in .bar (no box, no shadow, underlined,
+ * quieter than "Pause motion"). It opens a short list of the looks as a panel
+ * under it, out of the flow, so the bar and the cards do not move. Collapsed
+ * is `hidden`: not focusable, not read. The script opens and closes it
+ * (skin.ts). Without the script it does nothing, so it is not there. The
+ * selectors are this long to outrank a skin's own `.chip` rule.
  */
-.skins {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 16px 0;
-	max-width: 100%;
+.look {
+	position: relative;
 }
 
-html:not(.js) .skins {
+html:not(.js) .look {
+	display: none;
+}
+
+html .bar .look-toggle {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 4px;
+	border: 0;
+	background: none;
+	color: inherit; /* the bar's ink, which a skin may set for its paper */
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 4px;
+	opacity: 0.75;
+	cursor: pointer;
+}
+
+html .bar .look-toggle:hover,
+html .bar .look-toggle[aria-expanded='true'] {
+	opacity: 1;
+}
+
+html .bar .look-toggle:focus-visible {
+	outline: 3px solid var(--focus, var(--blue));
+	outline-offset: 2px;
+	opacity: 1;
+}
+
+.skins {
+	position: absolute;
+	z-index: 5;
+	inset-block-start: 100%;
+	inset-inline-start: 0;
+	display: flex;
+	flex-direction: column;
+	min-width: 160px;
+	max-width: calc(100vw - 48px);
+	/* Never less than 1px: a look may set --rule to 0, and the list then has no edge on a dark table. */
+	border: max(var(--rule), 1px) solid currentColor;
+	background: var(--paper);
+	color: var(--bar-ink, var(--ink));
+}
+
+.skins[hidden] {
 	display: none;
 }
 
 html .bar .skins .skin-chip {
-	min-height: 28px;
-	min-width: 44px;
-	margin-inline-end: calc(-1 * var(--rule));
-	padding: 2px 8px;
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 6px 16px;
+	border: 0;
 	background: transparent;
-	color: inherit; /* the bar's ink, which a skin may set for its paper */
-	border-color: currentColor; /* --ink is the card's ink, lost on a dark table */
-	box-shadow: none;
-}
-
-/* Nothing to press down: there is no shadow to land on. */
-html .bar .skins .skin-chip:active {
-	translate: none;
-}
-
-.skin-chip::before {
-	content: '';
-	position: absolute;
-	inset: -10px 0;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	text-align: start;
+	cursor: pointer;
 }
 
 html .bar .skins .skin-chip[aria-checked='true'] {
 	background: var(--chip-on-bg, var(--ink));
 	color: var(--chip-on-ink, var(--paper));
-	border-color: transparent; /* the fill runs under the border */
 }
 
-/* Focus is the chips' own: lifted, with its shadow, above its neighbours. */
 html .bar .skins .skin-chip:focus-visible {
-	z-index: 1;
-	box-shadow: 5px 5px 0 var(--ink);
-}
-
-.still .skin-chip {
-	transition: none;
+	outline: 3px solid var(--focus, var(--blue));
+	outline-offset: -3px;
 }

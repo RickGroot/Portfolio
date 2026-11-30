@@ -94,26 +94,59 @@ export function clearPointer(slot?: HTMLElement): void {
 }
 
 /**
- * The switcher: one chip per skin, a radio group. All chips are tab stops
- * (the arrow keys already move focus between controls, as the remote);
- * Enter and Space choose. Choosing stores the choice, loads the sheet, sets
+ * The switcher: a small button that opens a radio group, one chip per skin.
+ * Open, all chips are tab stops (the arrow keys already move focus between
+ * controls, as the remote); Enter and Space choose. Choosing stores the choice, loads the sheet, sets
  * data-skin, waits for the skin's fonts, then fits the backs again, because
  * a skin changes the size of every back's text.
  */
 export function initSkins(fitAll: () => void, toFronts: () => void): void {
 	readSkin();
 	const group = document.querySelector<HTMLElement>('.skins');
+	const look = group?.closest<HTMLElement>('.look');
+	const button = look?.querySelector<HTMLButtonElement>('.look-toggle');
+	const label = look?.querySelector<HTMLElement>('.look-now');
 	const chips = group ? [...group.querySelectorAll<HTMLButtonElement>('[data-skin-choice]')] : [];
 	const show = (): void => {
 		const now = root.dataset['skin'] ?? 'vamp';
-		for (const c of chips) c.setAttribute('aria-checked', String(c.dataset['skinChoice'] === now));
+		for (const c of chips) {
+			const on = c.dataset['skinChoice'] === now;
+			c.setAttribute('aria-checked', String(on));
+			if (on && label) label.textContent = c.textContent;
+		}
 	};
 	show();
+	// Collapsed on every load; a choice, Escape and a press or Tab outside close it.
+	const close = (): void => {
+		if (!group || !button || group.hidden) return;
+		// Focus held inside would drop to <body> once the group is hidden.
+		if (group.contains(document.activeElement)) button.focus({ preventScroll: true });
+		group.hidden = true;
+		button.setAttribute('aria-expanded', 'false');
+	};
+	button?.addEventListener('click', () => {
+		if (!group) return;
+		if (!group.hidden) return close();
+		group.hidden = false;
+		button.setAttribute('aria-expanded', 'true');
+	});
+	document.addEventListener('pointerdown', (ev) => {
+		if (!look?.contains(ev.target as Node)) close();
+	});
+	document.addEventListener('keydown', (ev) => {
+		if (ev.key === 'Escape') close();
+	});
+	look?.addEventListener('focusout', (ev) => {
+		const to = ev.relatedTarget as Node | null;
+		if (to && !look.contains(to)) close();
+	});
 	let turn = 0;
 	group?.addEventListener('click', (ev) => {
 		const chip = (ev.target as Element).closest<HTMLButtonElement>('[data-skin-choice]');
 		const name = chip?.dataset['skinChoice'];
-		if (!name || name === root.dataset['skin']) return;
+		if (!name) return;
+		close();
+		if (name === root.dataset['skin']) return;
 		const mine = ++turn;
 		void (async () => {
 			const e = name === 'vamp' ? null : entry(name);
@@ -122,8 +155,8 @@ export function initSkins(fitAll: () => void, toFronts: () => void): void {
 			if (mine !== turn) return; // a later choice took over while this one loaded
 			root.setAttribute('data-skin', name);
 			// A new look starts from the fronts. Focus held on a face that is about to
-			// be turned away goes to the chip first: an inert element drops it to <body>.
-			if (document.activeElement?.closest('.slot')) chip?.focus({ preventScroll: true });
+			// be turned away goes to the button first: an inert element drops it to <body>.
+			if (document.activeElement?.closest('.slot')) button?.focus({ preventScroll: true });
 			toFronts();
 			only(e ? e.href : null);
 			clearPointer();
