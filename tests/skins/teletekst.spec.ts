@@ -241,6 +241,28 @@ for (const viewport of [
 			await summaries.nth(1).evaluate((el) => {
 				el.textContent = 'A short summary.';
 			});
+			// A page arrives row by row the first time it comes on screen. Bring each one on screen and
+			// let that finish there (a page off screen is paused), so no shot catches one arriving.
+			for (let i = 0; i < count; i++) {
+				const summary = summaries.nth(i);
+				await summary.scrollIntoViewIfNeeded();
+				await expect
+					.poll(() => summary.evaluate((el) => el.closest('.slot')!.classList.contains('is-seen')))
+					.toBe(true);
+				await summary.evaluate((el) =>
+					Promise.all(
+						el
+							.closest('.slot')!
+							.getAnimations({ subtree: true })
+							.filter(
+								(a) =>
+									a.timeline === document.timeline &&
+									a.effect?.getComputedTiming().iterations !== Infinity,
+							)
+							.map((a) => a.finished.catch(() => undefined)),
+					),
+				);
+			}
 			const all = await measure(summaries);
 
 			// What the mark adds to the picture: each summary shot with it, then without it.
