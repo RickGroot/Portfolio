@@ -1,10 +1,12 @@
 /*
  * Blueprint: every card is a drawing sheet. Prussian-blue stock, white line
- * work, a double border with zone references, a title block, and one red
- * pencil for what to look at next. The palette is inverted (card = the blue
- * sheet, ink = white), so the base cascade already draws white on blue; this
- * sheet adds the drafting furniture and repairs the few places where the base
- * lays a solid block of ink.
+ * work, a double border with zone references and a title block. Each kind of
+ * card is marked up in a second ink of its own (its pigment: amber, orange,
+ * redline, cyan, green): the inner frame, the zone marks, the title block and
+ * what to look at next. The palette is inverted (card = the blue sheet,
+ * ink = white), so the base cascade already draws white on blue; this sheet
+ * adds the drafting furniture and repairs the few places where the base lays
+ * a solid block of ink.
  *
  * Words in `content` are drawing furniture only (zone references, field
  * labels); every value comes from the card's own markup.
@@ -40,6 +42,14 @@ html[data-skin='blueprint'] {
 	--fo: 1.4cqw;
 	--fi: 4.6cqw;
 	--zone: 700 2.3cqw / 1 var(--mono);
+	/* The second ink: white until a card's pigment names one. */
+	--hue: var(--ink);
+}
+
+/* A pigment is a second ink here, solved against the sheet like any pigment, */
+/* so it reads at 4.5:1 or better as text on the blue. */
+html[data-skin='blueprint'] [data-pigment] {
+	--hue: var(--field);
 }
 
 /* ---- the drafting table: a centimetre grid, every fifth line stronger ---- */
@@ -86,6 +96,11 @@ html[data-skin='blueprint'] ::selection {
 /* ---- the sheet: blue stock, a faint grid, a double border ---- */
 
 html[data-skin='blueprint'] .card {
+	/* Where the base lays the pigment as a field, the sheet takes a trace of it. */
+	--field: color-mix(in srgb, var(--hue) 10%, var(--card));
+	--on-field: var(--ink);
+	--pencil: var(--hue);
+	--dim: color-mix(in srgb, var(--hue) 60%, color-mix(in srgb, var(--ink) 72%, var(--card)));
 	border: 1px solid var(--line);
 	background-color: var(--card);
 	background-image:
@@ -115,7 +130,7 @@ html[data-skin='blueprint'] .card {
 		inset 0 0 0 var(--fo) var(--card),
 		inset 0 0 0 calc(var(--fo) + 1px) var(--line),
 		inset 0 0 0 var(--fi) var(--card),
-		inset 0 0 0 calc(var(--fi) + 1.5px) var(--ink),
+		inset 0 0 0 calc(var(--fi) + 1.5px) var(--hue),
 		inset 0 0 4cqw color-mix(in srgb, var(--shade) 80%, transparent);
 	padding: calc(var(--fi) + 2.6cqw);
 	gap: 2.4cqw;
@@ -246,7 +261,7 @@ html[data-skin='blueprint'] .back .bb.clip > .byline {
 	padding-inline: 1.6cqw;
 }
 /* The shared ring on the back is card paper, which is the sheet itself here; */
-/* --focus is under 3:1 on the blue, so every ring inside a card is red pencil. */
+/* --focus is under 3:1 on the blue, so every ring inside a card is the card's own ink. */
 html[data-skin='blueprint'] .card :focus-visible,
 html[data-skin='blueprint'] .card.back:focus-visible {
 	outline-color: var(--pencil);
@@ -284,7 +299,7 @@ html[data-skin='blueprint'] .back .jcard .links {
 	padding: 1.6cqw 0 0;
 }
 
-/* The turnable corner: the one mark in red pencil. */
+/* The turnable corner: the one mark in red pencil on every card. */
 html[data-skin='blueprint'] .turn .corner {
 	right: var(--fi);
 	bottom: var(--fi);
@@ -300,11 +315,11 @@ html[data-skin='blueprint'] .sk-plate {
 	margin-top: auto;
 	/* Clear of the red corner, which sits on the frame below-right. */
 	margin-right: 5.5cqw;
-	border: 1.5px solid var(--ink);
+	border: 1.5px solid var(--hue);
 	font: 700 clamp(10px, 2.6cqw, 11px) / 1.15 var(--mono);
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--ink);
+	color: var(--hue);
 	position: relative;
 	z-index: 1;
 }
@@ -340,14 +355,14 @@ html[data-skin='blueprint'] .sk-plate .sk-no {
 html[data-skin='blueprint'] .sk-plate .sk-badge {
 	order: 2;
 	flex: 1 0 auto;
-	border-left: 1px solid var(--line);
+	border-left: 1px solid color-mix(in srgb, var(--hue) 70%, transparent);
 }
 
 /* A long date wraps onto a second line rather than cutting the type short. */
 html[data-skin='blueprint'] .sk-plate .sk-period {
 	order: 3;
 	min-width: 0;
-	border-left: 1px solid var(--line);
+	border-left: 1px solid color-mix(in srgb, var(--hue) 70%, transparent);
 	text-align: right;
 	white-space: normal;
 	text-wrap: balance;

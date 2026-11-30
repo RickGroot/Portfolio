@@ -1,7 +1,8 @@
 # blueprint
 
 Every card is a drawing sheet: Prussian-blue stock, white line work, a double border with zone
-references along the frame, a title block, and one red pencil for what to look at next. The player
+references along the frame and a title block. Each kind of card is marked up in a second ink of its
+own: the inner frame line, the zone marks, the title block and what to look at next. The player
 card is the general arrangement, with the drawing index; each format names its drawing type in the
 title block. The furniture has fixed labels of its own (Sheet, Dwg type, Date, "of", General
 arrangement, Drawing index) and the zone letters and digits; every value next to them comes from the
@@ -24,11 +25,19 @@ never cut through its glyphs. How many show depends on the width: 9 at 320, 11 a
 ## Palette
 
 The palette is inverted: `card` is the blue sheet and `ink` is the white line, so the base cascade
-draws white on blue by itself. The five pigments are near-identical blues (a sheet is one colour),
-and white ink clears 4.5:1 on every one of them. `ground` stays a pale drafting-table green.
+draws white on blue by itself. `ground` stays a pale drafting-table green.
+
+The five pigments are second inks, not fields: amber (`yellow`), orange, redline (`red`), cyan
+(`blue`) and pencil green (`green`). The build solves each one against the blue `card`, so each is
+guaranteed at least 4.5:1 as text on the sheet (6.3:1 for redline up to 9.3:1 for amber). On the
+card the skin reads the pigment as `--hue`, and the base's `--field` becomes the sheet with a 10%
+trace of it, so the base never lays a bright block. The labels (`--dim`) mix the hue 60% into the
+white-on-blue dim: 5.6:1 or better on the sheet and on that trace.
 
 - `focus` is a red pencil (`#e0404a`): it must clear 3:1 on both the pale table and the dark sheet.
-- `pencil` (`#ff8f8f`) is the red-pencil text accent on the sheet (about 6.5:1 on `card`).
+  The turnable corner is drawn in it on every card.
+- `pencil` (`#ff8f8f`) is the red-pencil accent outside a card; on a card, `--pencil` is the card's
+  own ink.
 - `shade` is the deep blue used for shadows, where the base would use `ink`.
 
 ## Font

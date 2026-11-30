@@ -274,6 +274,62 @@ for (const width of [320, 1366]) {
 	});
 }
 
+test("each sheet's title block is in its own second ink, readable on the blue", async ({
+	page,
+}) => {
+	await ready(page);
+	const rows = await page.locator('[data-card]').evaluateAll((slots) => {
+		// Computed colours come back as rgb() or, from color-mix, color(srgb …).
+		const rgb = (s: string) => {
+			const n = (s.match(/[\d.]+/g) ?? []).map(Number);
+			return s.startsWith('color(') ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3);
+		};
+		const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+		const lum = (c: number[]) => {
+			const [r = 0, g = 0, b = 0] = c.map((v) => {
+				const x = v / 255;
+				return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		};
+		const ratio = (a: number[], b: number[]) => {
+			const [la, lb] = [lum(a), lum(b)];
+			return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+		};
+		return slots.flatMap((slot) => {
+			const plate = slot.querySelector('.card.front .sk-plate');
+			const label = slot.querySelector('.card.front .sk-plate .sk-no');
+			const card = slot.querySelector('.card.front');
+			if (!plate || !label || !card || getComputedStyle(plate).display === 'none') return [];
+			const sheet = rgb(getComputedStyle(card).backgroundColor);
+			const ink = rgb(getComputedStyle(plate).color);
+			const dim = rgb(getComputedStyle(label, '::before').color);
+			const pigment = hex(getComputedStyle(slot).getPropertyValue('--field').trim());
+			return [
+				{
+					card: slot.getAttribute('data-card'),
+					pigment: slot.getAttribute('data-pigment'),
+					ink: ink.map(Math.round).join(),
+					isPigment: ink.every((v, i) => Math.abs(v - (pigment[i] ?? -9)) < 1.5),
+					inkRatio: ratio(ink, sheet),
+					dimRatio: ratio(dim, sheet),
+				},
+			];
+		});
+	});
+	expect(rows.length).toBeGreaterThan(0);
+	const wrong = rows
+		.filter((r) => !r.isPigment || r.inkRatio < 4.5 || r.dimRatio < 4.5)
+		.map(
+			(r) =>
+				`${r.card} (${r.pigment}): ink ${r.inkRatio.toFixed(2)}, label ${r.dimRatio.toFixed(2)}`,
+		);
+	expect(wrong).toEqual([]);
+	// One ink per pigment: kinds that differ read differently.
+	const inks = new Map(rows.map((r) => [r.pigment, r.ink]));
+	expect(new Set(inks.values()).size).toBe(inks.size);
+});
+
 test('under forced colours the frame is still drawn', async ({ page }) => {
 	await page.emulateMedia({ forcedColors: 'active' });
 	await ready(page);
