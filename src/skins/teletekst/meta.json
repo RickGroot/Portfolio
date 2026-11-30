@@ -1,0 +1,19 @@
+{
+	"label": "Teletekst",
+	"order": 2,
+	"fonts": ["bedstead-3261-latin.woff2"],
+	"flip": "swap",
+	"pointer": false,
+	"drag": true,
+	"ar": {
+		"sleeve": "4 / 5",
+		"tape": "1 / 1",
+		"listing": "1 / 1",
+		"cast": "1 / 1",
+		"polaroid": "4 / 5",
+		"slide": "1 / 1",
+		"liner": "4 / 5",
+		"article": "1 / 1",
+		"player": "5 / 7"
+	}
+}

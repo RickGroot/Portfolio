@@ -1,0 +1,1041 @@
+@font-face {
+	font-family: 'teletekst-bedstead';
+	src: url('/fonts/bedstead-3261-latin.woff2') format('woff2');
+	font-display: swap;
+}
+
+@keyframes teletekst-paint {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+
+	to {
+		clip-path: inset(0);
+	}
+}
+
+/* The front's entrance is a mask, not a clip: a clip also takes the face's turn button out of hit
+   testing, so a tap in the first half second would land on nothing. A mask does not. */
+@keyframes teletekst-arrive {
+	from {
+		mask-image: linear-gradient(currentColor, currentColor);
+		mask-size: 100% 0;
+	}
+
+	to {
+		mask-image: linear-gradient(currentColor, currentColor);
+		mask-size: 100% 100%;
+	}
+}
+
+/* Scroll-driven, over a card's pass through the screen: the picture itself in the middle third,
+   the mosaic either side. A filter cannot be blended, so each step is a swap. */
+@keyframes teletekst-centre {
+	0%,
+	35% {
+		filter: var(--tt-mosaic);
+		image-rendering: pixelated;
+	}
+
+	35.01%,
+	65% {
+		filter: none;
+		image-rendering: auto;
+	}
+
+	65.01%,
+	100% {
+		filter: var(--tt-mosaic);
+		image-rendering: pixelated;
+	}
+}
+
+@keyframes teletekst-blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+html[data-skin='teletekst'] {
+	--display: 'teletekst-bedstead', ui-monospace, monospace;
+	--mono: 'teletekst-bedstead', ui-monospace, monospace;
+	--sans: 'teletekst-bedstead', ui-monospace, monospace;
+	--rule: 0px;
+	--drop: 0px;
+	--radius: 0;
+	--tilt: 0;
+}
+
+/* Each card is a page in its family's colour, under a black header row. */
+html[data-skin='teletekst'] .slot {
+	font-synthesis: none;
+	--tt-fam: var(--cyan);
+	--tt-on-fam: var(--black);
+	/* Blur, a little gamma, one sample per 4x4 block, three levels per channel: 27 colours. */
+	--tt-mosaic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='m' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='1.5 1.5'/><feComponentTransfer><feFuncR type='gamma' exponent='0.8'/><feFuncG type='gamma' exponent='0.8'/><feFuncB type='gamma' exponent='0.8'/></feComponentTransfer><feOffset result='b'/><feFlood x='2' y='2' width='1' height='1'/><feComposite width='4' height='4'/><feTile result='t'/><feComposite in='b' in2='t' operator='in'/><feMorphology operator='dilate' radius='2 2'/><feComponentTransfer><feFuncR type='discrete' tableValues='0 0.5 1'/><feFuncG type='discrete' tableValues='0 0.5 1'/><feFuncB type='discrete' tableValues='0 0.5 1'/><feFuncA type='discrete' tableValues='0 1'/></feComponentTransfer></filter></svg>#m");
+}
+
+html[data-skin='teletekst'] .slot * {
+	font-style: normal;
+}
+
+/* Each family has its own page colour. */
+html[data-skin='teletekst'] .slot[data-family^='C'] {
+	--tt-fam: var(--yellow);
+}
+
+html[data-skin='teletekst'] .slot[data-family^='W'] {
+	--tt-fam: var(--green);
+}
+
+html[data-skin='teletekst'] .slot[data-family^='M'] {
+	--tt-fam: var(--magenta);
+}
+
+html[data-skin='teletekst'] body::after,
+html[data-skin='teletekst'] .slot .shadow,
+html[data-skin='teletekst'] .slot .disc {
+	display: none;
+}
+
+html[data-skin='teletekst'] .card {
+	--row: 5cqw;
+	--pad: 4cqw;
+	background: var(--card);
+}
+
+/* ---------- Front: a header bar, a double-height title, the picture, the keys ---------- */
+
+html[data-skin='teletekst'] .slot:not(.ticket) .card.front {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr) auto;
+	grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+	align-content: stretch;
+	gap: 0;
+	padding: 0 0 var(--pad);
+	background: var(--tt-fam);
+	font: 400 var(--row) / var(--row) var(--mono);
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--black);
+}
+
+html[data-skin='teletekst']
+	.slot:not(.ticket)
+	.card.front
+	> :not(
+		.sk-plate,
+		.sk-index,
+		.turn,
+		.sk-fx,
+		.label,
+		.mid,
+		.frame,
+		.art,
+		.winw,
+		.photo,
+		.sender,
+		ol,
+		.kicker
+	),
+html[data-skin='teletekst'] .card.front .label > :not(.pic),
+html[data-skin='teletekst'] .card.front .mid > :not(.screen),
+html[data-skin='teletekst'] .slot:not(.liner) .card.front > ol:not(.sk-index),
+html[data-skin='teletekst'] .slot:not(.article) .card.front > .kicker {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+html[data-skin='teletekst'] .card.front :is(.label, .mid),
+html[data-skin='teletekst'] .slot:not(.ticket) .sk-plate {
+	display: contents;
+}
+
+html[data-skin='teletekst'] .sk-plate > * {
+	display: none;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* The header row: P-number, the kind, the family in its colour, 1/2. */
+html[data-skin='teletekst'] :is(.sk-no, .sk-badge, .sk-family, .sk-of) {
+	display: block;
+	grid-row: 1;
+	padding: calc(var(--row) * 0.3) 1ch;
+	background: var(--black);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .sk-no {
+	grid-column: 1;
+	padding-left: var(--pad);
+}
+
+html[data-skin='teletekst'] .sk-badge {
+	grid-column: 2;
+}
+
+html[data-skin='teletekst'] .sk-family {
+	grid-column: 3;
+	text-align: right;
+	color: var(--tt-fam);
+}
+
+html[data-skin='teletekst'] .sk-of {
+	grid-column: 4;
+	padding-right: var(--pad);
+	font-size: 0;
+}
+
+html[data-skin='teletekst'] .sk-of::before {
+	content: '1/2';
+	font-size: var(--row);
+}
+
+html[data-skin='teletekst'] .sk-no::before {
+	content: 'P' var(--tt-range, '');
+}
+
+/* The cursor: the page is live. */
+html[data-skin='teletekst'] .sk-no::after {
+	content: '';
+	display: inline-block;
+	width: 0.6ch;
+	height: 0.8em;
+	margin-left: 0.3ch;
+	vertical-align: -0.05em;
+	background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html[data-skin='teletekst'] .sk-no::after {
+		animation: teletekst-blink 1s steps(1, end) infinite;
+	}
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-no {
+	font-size: 0;
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-no::before {
+	content: 'P100';
+	font-size: var(--row);
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-no::after {
+	height: calc(var(--row) * 0.8);
+}
+
+html[data-skin='teletekst'] .slot[data-format='liner'] {
+	--tt-range: '1';
+}
+
+html[data-skin='teletekst'] .slot[data-format='tape'] {
+	--tt-range: '2';
+}
+
+html[data-skin='teletekst'] .slot[data-format='listing'] {
+	--tt-range: '3';
+}
+
+html[data-skin='teletekst'] .slot[data-format='sleeve'] {
+	--tt-range: '4';
+}
+
+html[data-skin='teletekst'] .slot[data-format='cast'] {
+	--tt-range: '5';
+}
+
+html[data-skin='teletekst'] .slot[data-format='slide'] {
+	--tt-range: '6';
+}
+
+html[data-skin='teletekst'] .slot[data-format='polaroid'] {
+	--tt-range: '7';
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] {
+	--tt-range: '8';
+}
+
+html[data-skin='teletekst'] .back .bh::after {
+	content: '2/2';
+}
+
+/* Double height: laid out twice as large, then pressed back to single width. Wraps to two lines. */
+html[data-skin='teletekst'] .sk-title {
+	display: -webkit-box;
+	grid-row: 2;
+	grid-column: 1 / -1;
+	justify-self: start;
+	width: calc(200cqw - 4 * var(--pad));
+	margin: calc(var(--row) * 0.6) calc(-100cqw + 3 * var(--pad)) 0 var(--pad);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
+	font-size: calc(var(--row) * 2);
+	line-height: calc(var(--row) * 2);
+	transform: scaleX(0.5);
+	transform-origin: 0 0;
+}
+
+html[data-skin='teletekst'] :is(.sk-client, .sk-credit, .sk-period) {
+	display: block;
+	grid-row: 3;
+	margin-top: calc(var(--row) * 0.3);
+}
+
+/* Both span the row, so a long client cannot widen the header's columns and squeeze the period. */
+html[data-skin='teletekst'] :is(.sk-client, .sk-credit) {
+	grid-column: 1 / -1;
+	justify-self: start;
+	max-width: 40%;
+	margin-left: var(--pad);
+}
+
+html[data-skin='teletekst'] .sk-period {
+	grid-column: 1 / -1;
+	justify-self: end;
+	max-width: 55%;
+	margin-right: var(--pad);
+	white-space: normal;
+	text-align: right;
+}
+
+/* ---------- The picture: a block mosaic ---------- */
+
+html[data-skin='teletekst'] .card.front :is(.pic, .screen, .frame, .art, .winw, .photo, .sender) {
+	position: relative;
+	inset: auto;
+	grid-row: 4;
+	grid-column: 1 / -1;
+	align-self: stretch;
+	justify-self: stretch;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: calc(var(--row) * 0.6) var(--pad) 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	aspect-ratio: auto;
+	transform: none;
+	box-shadow: none;
+	background: var(--black);
+	overflow: hidden;
+}
+
+html[data-skin='teletekst']
+	.card.front
+	:is(.pic, .screen, .frame, .art, .winw, .photo, .sender)::after,
+html[data-skin='teletekst']
+	.card.front
+	:is(.pic, .screen, .frame, .art, .winw, .photo, .sender)::before {
+	display: none;
+}
+
+html[data-skin='teletekst'] .card.front :is(.pic, .screen, .frame, .art, .winw, .photo) img,
+html[data-skin='teletekst'] .card.front .sender svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	mix-blend-mode: normal;
+	image-rendering: pixelated;
+	filter: var(--tt-mosaic);
+}
+
+html[data-skin='teletekst'] .card.front .sender svg {
+	object-fit: contain;
+	color: var(--green);
+}
+
+/* The mosaic is the page's look, not the project: a mouse resting on a card, or keyboard focus on
+   it, shows the picture itself. Only the picture changes; the turn button stays on top. */
+@media (hover: hover) and (pointer: fine) {
+	html[data-skin='teletekst']
+		.slot:hover
+		.card.front
+		:is(.pic, .screen, .frame, .art, .winw, .photo)
+		img,
+	html[data-skin='teletekst'] .slot:hover .card.front .sender svg {
+		filter: none;
+		image-rendering: auto;
+	}
+}
+
+html[data-skin='teletekst']
+	.slot:has(.turn:focus-visible)
+	.card.front
+	:is(.pic, .screen, .frame, .art, .winw, .photo)
+	img,
+html[data-skin='teletekst'] .slot:has(.turn:focus-visible) .card.front .sender svg {
+	filter: none;
+	image-rendering: auto;
+}
+
+html[data-skin='teletekst'] .sk-summary {
+	display: -webkit-box;
+	grid-row: 5;
+	grid-column: 1 / -1;
+	margin: calc(var(--row) * 0.6) var(--pad) 0;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
+}
+
+/* No picture: the text gets the page. */
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
+	position: relative;
+	grid-row: 4;
+	align-self: start;
+	/* The clamp also bounds the text's height, so a long summary cannot grow the square page. */
+	-webkit-line-clamp: 9;
+	line-height: calc(var(--row) * 1.3);
+	/* Never into the keys: the box stops at the last whole line that fits its row (the top margin
+	   may borrow the keys' own margin below). */
+	max-height: round(down, 100%, var(--row) * 1.3);
+	overflow: hidden;
+}
+
+/* Without round() a percentage cap does not hold the box out of the keys, so the summary keeps to
+   three lines, which fit the text pages at the widths the tests use. */
+@supports not (max-height: round(down, 1px, 1px)) {
+	html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
+		-webkit-line-clamp: 3;
+	}
+}
+
+/* A summary cut short ends in a mosaic continuation mark: three blocks at the foot of its last
+   line. A cover runs from the end of the text to the right edge, with no width of its own in the
+   line. When the text ends in the box, the cover lies on its last line, over the mark; when the
+   text runs on, the cover is below the box and the mark shows. */
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary::before {
+	content: '';
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 3.5ch;
+	height: calc(var(--row) * 1.3);
+	background:
+		repeating-linear-gradient(90deg, currentColor 0 0.5ch, transparent 0 1ch) right 0 bottom 30% /
+			2.5ch 0.5ch no-repeat,
+		var(--tt-fam);
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary::after {
+	content: '';
+	position: relative;
+	z-index: 1;
+	display: inline-block;
+	width: 100cqw;
+	height: calc(var(--row) * 1.3);
+	margin-right: -100cqw;
+	vertical-align: top;
+	background: var(--tt-fam);
+}
+
+/* Forced colours drop gradients, so the mark keeps its blocks in the system's own text and
+   background colours; the cover is forced to the same background and still hides it. */
+@media (forced-colors: active) {
+	html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary::before {
+		forced-color-adjust: none;
+		background:
+			repeating-linear-gradient(90deg, CanvasText 0 0.5ch, transparent 0 1ch) right 0 bottom 30% /
+				2.5ch 0.5ch no-repeat,
+			Canvas;
+	}
+
+	html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary::after {
+		forced-color-adjust: none;
+		background: Canvas;
+	}
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-title {
+	-webkit-line-clamp: 3;
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .kicker {
+	grid-row: 3;
+	grid-column: 1 / 3;
+	margin: calc(var(--row) * 0.3) 0 0 var(--pad);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+/* The three lines in double height, like the title: laid out at twice the width, pressed back. */
+html[data-skin='teletekst'] .slot[data-format='liner'] .card.front > ol {
+	grid-row: 4;
+	grid-column: 1 / -1;
+	justify-self: start;
+	align-self: stretch;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-evenly;
+	width: calc(200cqw - 4 * var(--pad));
+	margin: 0 calc(-100cqw + 3 * var(--pad)) 0 var(--pad);
+	padding: 0;
+	list-style: none;
+	background: none;
+	font: inherit;
+	font-size: calc(var(--row) * 2);
+	line-height: calc(var(--row) * 2.5);
+	transform: scaleX(0.5);
+	transform-origin: 0 0;
+}
+
+/* The shared li starts at width 0 and its typing animation grows it; with that off it needs a width.
+   Its fixed row height would cut the double-height descenders, so the line height sets it instead. */
+html[data-skin='teletekst'] .slot[data-format='liner'] .card.front > ol li {
+	display: -webkit-box;
+	width: auto;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font: inherit;
+	white-space: normal;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	text-wrap: balance;
+	animation: none;
+}
+
+/* The four coloured keys: the family's other cards on red, green and yellow, then a short cyan key. */
+html[data-skin='teletekst'] .sk-plate > .sk-siblings {
+	display: grid;
+	grid-row: 6;
+	grid-column: 1 / -1;
+	grid-template-columns: repeat(3, minmax(0, 1fr)) 2ch;
+	gap: 1.2cqw;
+	margin: calc(var(--row) * 0.6) var(--pad) 0;
+	padding: 0;
+	list-style: none;
+	/* One screen pixel per dot at the least, like the backs. */
+	font-size: max(0.625rem, var(--row) * 0.7);
+	line-height: 1.2;
+}
+
+html[data-skin='teletekst'] .sk-siblings li,
+html[data-skin='teletekst'] .sk-siblings::after {
+	display: -webkit-box;
+	overflow: hidden;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	width: auto;
+	height: auto;
+	padding: 0.1em 0.5ch;
+	animation: none;
+	color: var(--black);
+	background: var(--red);
+	box-shadow: 0 0 0 0.5cqw var(--black);
+}
+
+html[data-skin='teletekst'] .sk-siblings li:nth-child(2) {
+	background: var(--green);
+}
+
+html[data-skin='teletekst'] .sk-siblings li:nth-child(3) {
+	background: var(--yellow);
+}
+
+html[data-skin='teletekst'] .sk-siblings::after {
+	content: '';
+	grid-column: 4;
+	background: var(--cyan);
+}
+
+/* A clipping's siblings are article titles, too long for a key: each gets a full-width row of
+   up to two lines, and the cyan key runs down beside them. */
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-plate > .sk-siblings {
+	grid-template-columns: minmax(0, 1fr) 2ch;
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-siblings li {
+	grid-column: 1;
+	-webkit-line-clamp: 2;
+}
+
+html[data-skin='teletekst'] .slot[data-format='article'] .sk-siblings::after {
+	grid-column: 2;
+	grid-row: 1 / span 3;
+}
+
+/* ---------- P100: the player card is the index page ---------- */
+
+html[data-skin='teletekst'] .slot[data-format='player'] .card.front {
+	grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-title {
+	grid-column: 1 / 3;
+	width: calc(2 * (100cqw - 30cqw - 3 * var(--pad)));
+	margin-right: calc(-100cqw + 30cqw + 3 * var(--pad));
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .card.front .frame {
+	grid-row: 2 / span 2;
+	grid-column: 3 / -1;
+	justify-self: end;
+	width: 30cqw;
+	height: 30cqw;
+	margin: calc(var(--row) * 0.6) var(--pad) 0 0;
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .frame .open {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+html[data-skin='teletekst'] .slot[data-format='player'] .sk-summary {
+	grid-row: 3;
+	grid-column: 1 / 3;
+	align-self: end;
+	width: calc(100cqw - 30cqw - 4 * var(--pad));
+	margin-right: 0;
+	-webkit-line-clamp: 2;
+}
+
+html[data-skin='teletekst'] .card.front .sk-index {
+	display: block;
+	grid-row: 4 / span 2;
+	grid-column: 1 / -1;
+	margin: calc(var(--row) * 0.6) var(--pad) 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The page number sits on the right over the dot leader; a long title ends in an ellipsis before it. */
+html[data-skin='teletekst'] .sk-index li {
+	position: relative;
+	height: var(--row);
+	padding-right: 3ch;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+html[data-skin='teletekst'] .sk-index li::after {
+	content: ' .....................................................';
+	color: inherit;
+}
+
+html[data-skin='teletekst'] .sk-index li span {
+	position: absolute;
+	z-index: 1;
+	right: 0;
+	padding-left: 1ch;
+	background: var(--tt-fam);
+}
+
+html[data-skin='teletekst'] .sk-index li[data-current],
+html[data-skin='teletekst'] .sk-index li[data-current]::after,
+html[data-skin='teletekst'] .sk-index li[data-current] span {
+	background: var(--black);
+	color: var(--white);
+}
+
+/* ---------- The ticket keeps its own front ---------- */
+
+html[data-skin='teletekst'] .ticket .card.front h2 {
+	color: var(--blue);
+}
+
+html[data-skin='teletekst'] .ticket .stub:not(.bk) .meta {
+	color: inherit;
+}
+
+html[data-skin='teletekst'] .ticket :is(.stub, .stubshadow) {
+	border-color: var(--ink);
+}
+
+/* ---------- Subpage 2/2: the back ---------- */
+
+html[data-skin='teletekst'] .back .bh {
+	position: static;
+	order: -1;
+	padding: calc(var(--row) * 0.3) var(--pad);
+	background: var(--tt-fam);
+	color: var(--tt-on-fam);
+	font-size: max(0.625rem, 2.8cqw);
+}
+
+html[data-skin='teletekst'] .back .bh .cat {
+	color: inherit;
+}
+
+html[data-skin='teletekst'] .turn-back {
+	border: 0;
+	padding: 0.2em 1ch;
+	background: var(--black);
+	color: var(--white);
+	font-size: max(0.625rem, 2.8cqw);
+	letter-spacing: 0;
+}
+
+html[data-skin='teletekst']
+	.back
+	:is(h3, dl, dt, .meta, .go, .slotline, .spine span, .jcard .top .meta, .tv .np .meta),
+html[data-skin='teletekst'] .back .entry .eps li::before,
+html[data-skin='teletekst'] .back .stats .record li span:last-child {
+	font-size: max(0.625rem, 2.6cqw);
+	letter-spacing: 0;
+	opacity: 1;
+}
+
+html[data-skin='teletekst'] .back :is(h2, .disp) {
+	font-weight: 400;
+	letter-spacing: 0;
+}
+
+html[data-skin='teletekst'] .back .bb > :is(h2, .disp),
+html[data-skin='teletekst'] .back :is(.photoback, .np, .entry, .clip) :is(h2, .disp) {
+	color: var(--blue);
+}
+
+html[data-skin='teletekst'] .back .bb > :is(h3, dl dt, .meta:not(.slotline, .byline)),
+html[data-skin='teletekst'] .back :is(.sides, .np, .photoback) :is(h3, dt),
+html[data-skin='teletekst'] .back .bb > * > :is(h3, dt) {
+	color: var(--blue);
+}
+
+html[data-skin='teletekst'] .back :is(.tracks, .eps, .queue, .topics, .inscription, .record) li,
+html[data-skin='teletekst'] .back .mount :is(.hand, dd) {
+	border-color: transparent;
+}
+
+html[data-skin='teletekst'] .back :is(.tracks, .queue) li::before {
+	color: var(--blue);
+}
+
+html[data-skin='teletekst'] .back .jcard .spine,
+html[data-skin='teletekst'] .back .entry .eps li::before {
+	border: 0;
+	background: var(--tt-fam);
+	color: var(--tt-on-fam);
+}
+
+html[data-skin='teletekst'] .back .stats dl div {
+	background: var(--blue);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .back .stats dl dt {
+	color: var(--cyan);
+}
+
+html[data-skin='teletekst'] .back .mount .hand {
+	color: var(--ink);
+}
+
+html[data-skin='teletekst'] .back .mount .plate h2 {
+	max-width: 100%;
+	font-size: 10cqw;
+	overflow-wrap: anywhere;
+}
+
+html[data-skin='teletekst'] .back :is(.tv .display, .tv .stand) {
+	border-color: var(--card);
+	background: var(--card);
+	color: var(--ink);
+}
+
+html[data-skin='teletekst'] .go {
+	border: 0;
+	background: var(--blue);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .go:hover {
+	background: var(--tt-fam);
+	color: var(--tt-on-fam);
+}
+
+/* ---------- Backs that hold little: larger type, then a block-graphics band at the foot ---------- */
+
+html[data-skin='teletekst'] .back .bb :is(p, li) {
+	text-wrap: pretty;
+}
+
+/* The years are set smaller than the names; they share the names' baseline. */
+html[data-skin='teletekst'] .back .stats .record li {
+	align-items: baseline;
+}
+
+/* Two rows of mosaic blocks in the family's colour, as a teletext page ends in a graphics row. */
+html[data-skin='teletekst'] .back .bb:is(.photoback, .jcard, .entry)::after {
+	content: '';
+	flex: none;
+	order: 99;
+	height: var(--row);
+	margin: auto calc(var(--pad) * -1) 0;
+	background: conic-gradient(
+			var(--tt-fam) 25%,
+			transparent 0 50%,
+			var(--tt-fam) 0 75%,
+			transparent 0
+		)
+		0 0 / var(--row) var(--row);
+}
+
+html[data-skin='teletekst'] .back .bb.photoback {
+	gap: calc(var(--row) * 0.8);
+	padding-bottom: 0;
+}
+
+html[data-skin='teletekst'] .back .photoback h2 {
+	font: inherit;
+	font-size: calc(var(--row) * 2);
+	line-height: 1.1;
+}
+
+html[data-skin='teletekst'] .back .photoback .inscription {
+	display: grid;
+	gap: calc(var(--row) * 0.5);
+	font: inherit;
+	font-size: max(0.75rem, 6cqw);
+	line-height: 1.35;
+}
+
+html[data-skin='teletekst'] .back .photoback .inscription li {
+	padding: 0 0 calc(var(--row) * 0.5);
+}
+
+/* Tape: the label goes above its value, so a long value never wraps beside it. */
+html[data-skin='teletekst'] .back .bb.jcard::after {
+	margin: 0;
+}
+
+/* A polaroid's back holds two or three lines, so its band takes the free space: two rows of
+   checker at the foot, then blocks thinning out row by row above it, a teletext fade. */
+html[data-skin='teletekst'] .back .bb.photoback::after {
+	flex: 1 0 calc(var(--row) * 2);
+	height: auto;
+	margin-top: 0;
+	background:
+		conic-gradient(var(--tt-fam) 25%, transparent 0 50%, var(--tt-fam) 0 75%, transparent 0) 0
+			100% / calc(var(--row) * 2) calc(var(--row) * 2) repeat-x,
+		conic-gradient(at var(--row) var(--row), transparent 75%, var(--tt-fam) 0) 0
+			calc(100% - var(--row) * 2) / calc(var(--row) * 2) calc(var(--row) * 2) repeat-x,
+		conic-gradient(at var(--row) var(--row), transparent 75%, var(--tt-fam) 0) var(--row)
+			calc(100% - var(--row) * 4) / calc(var(--row) * 4) calc(var(--row) * 2) repeat-x,
+		conic-gradient(at var(--row) var(--row), transparent 75%, var(--tt-fam) 0) calc(var(--row) * 3)
+			calc(100% - var(--row) * 6) / calc(var(--row) * 8) calc(var(--row) * 2) repeat-x;
+}
+
+html[data-skin='teletekst'] .back .bb.entry:has(.links)::after {
+	margin-top: 0;
+}
+
+html[data-skin='teletekst'] .back .jcard .sides section {
+	gap: calc(var(--row) * 0.5);
+	padding: calc(var(--row) * 0.6) 3cqw;
+}
+
+html[data-skin='teletekst'] .back .jcard .tracks li {
+	font-size: max(0.6875rem, 3.8cqw);
+	line-height: 1.3;
+	padding: 0.8cqw 0;
+}
+
+/* .bb.jcard .sides: the shared label rule above reaches dl through a three-class :is(). */
+html[data-skin='teletekst'] .back .bb.jcard .sides :is(dl, .topics) {
+	gap: calc(var(--row) * 0.5);
+	font: inherit;
+	font-size: max(0.6875rem, 3.8cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='teletekst'] .back .jcard dl div {
+	display: block;
+}
+
+html[data-skin='teletekst'] .back .jcard dl dt {
+	display: block;
+	margin-bottom: 0.4cqw;
+}
+
+/* Listing and sleeve: the blurb and the episodes at reading size. */
+html[data-skin='teletekst'] .back .bb.entry {
+	gap: calc(var(--row) * 0.4);
+	padding-bottom: 0;
+}
+
+html[data-skin='teletekst'] .back .entry .blurb {
+	font-size: max(0.75rem, 4cqw);
+	line-height: 1.35;
+}
+
+html[data-skin='teletekst'] .back .entry .eps {
+	display: grid;
+	gap: calc(var(--row) * 0.3);
+}
+
+html[data-skin='teletekst'] .back .entry .eps li {
+	font-size: max(0.6875rem, 3.6cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='teletekst'] .back .entry .links {
+	padding-bottom: calc(var(--row) * 0.6);
+}
+
+/* Vamp: one column of credits, the note flush with the text above it. */
+html[data-skin='teletekst'] .back .cover .explain {
+	font-size: max(0.75rem, 3.8cqw);
+}
+
+html[data-skin='teletekst'] .back .cover .feats {
+	gap: calc(var(--row) * 0.25);
+	font-size: max(0.6875rem, 3.4cqw);
+}
+
+/* A highlight that wraps hangs under its text, not under the + marker (two cells). */
+html[data-skin='teletekst'] .back .cover .feats li {
+	padding-left: 2ch;
+	text-indent: -2ch;
+}
+
+html[data-skin='teletekst'] .back .cover .credits {
+	grid-template-columns: auto 1fr;
+	gap: calc(var(--row) * 0.15) 2ch;
+}
+
+html[data-skin='teletekst'] .back .cover .credits div {
+	display: contents;
+}
+
+html[data-skin='teletekst'] .back .cover .note {
+	border: 0;
+	padding: 0;
+	color: var(--blue);
+	font-size: max(0.6875rem, 3.2cqw);
+}
+
+/* Slide: the label is a teletext row, label and value on one baseline. */
+html[data-skin='teletekst'] .back .mount .hand {
+	padding: calc(var(--row) * 0.4) var(--pad);
+	border: 0;
+	transform: none;
+	background: var(--black);
+	color: var(--white);
+}
+
+html[data-skin='teletekst'] .back .bb.mount .hand dl {
+	grid-template-columns: auto 1fr;
+	align-items: baseline;
+	gap: calc(var(--row) * 0.2) 2ch;
+	font: inherit;
+	font-size: max(0.75rem, 4.4cqw);
+	line-height: 1.3;
+}
+
+html[data-skin='teletekst'] .back .mount .hand dt {
+	font: inherit;
+	font-size: max(0.625rem, 2.6cqw);
+	line-height: 1.3;
+	color: var(--cyan);
+}
+
+/* How I work: air between each principle's name and its text, and the name no smaller than it
+   (one size of type, as on a teletext page; the blue marks it as the heading). */
+html[data-skin='teletekst'] .slot .back .bb .principles h3 {
+	margin-bottom: calc(var(--row) * 0.3);
+	font-size: 1em;
+	color: var(--blue);
+}
+
+/* On a phone the text sits on its size floor; tighter lines keep the backs on one page. */
+@container (width < 340px) {
+	html[data-skin='teletekst'] .back .bb :is(p, li) {
+		line-height: 1.15;
+	}
+
+	html[data-skin='teletekst'] .back .bb {
+		gap: 1.4cqw;
+	}
+
+	html[data-skin='teletekst'] .back .bb.entry {
+		gap: calc(var(--row) * 0.25);
+	}
+
+	html[data-skin='teletekst'] .back .entry .eps {
+		gap: 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html[data-skin='teletekst'] .slot.is-flipped .back .bb {
+		animation: teletekst-paint 0.4s steps(12, end) both;
+	}
+
+	/* The first time a page comes on screen it loads row by row, like a page arriving. The mask
+	   cuts at the face's edge, which a face's overflow: hidden already does, except on the
+	   ticket: its stub, the stub's focus ring and the torn stub reach past the face, so the
+	   ticket, which keeps its own front, arrives whole. */
+	html[data-skin='teletekst'] .slot.is-seen:not(.ticket) .card.front {
+		mask-position: top;
+		mask-repeat: no-repeat;
+		animation: teletekst-arrive 0.5s steps(20, end);
+	}
+
+	/* A mouse passing over the table does not flicker every picture it crosses: the picture comes
+	   once the mouse rests for a moment, and the mosaic is back as soon as it leaves. A filter
+	   cannot be blended, so it is a swap either way. */
+	@media (hover: hover) and (pointer: fine) {
+		html[data-skin='teletekst']
+			.slot:hover
+			.card.front
+			:is(.pic, .screen, .frame, .art, .winw, .photo)
+			img,
+		html[data-skin='teletekst'] .slot:hover .card.front .sender svg {
+			transition: filter 0s 0.15s allow-discrete;
+		}
+	}
+
+	/* A finger has no hover, so on a touch screen the card in the middle of the screen shows its
+	   picture and the mosaic returns as it scrolls on: each project in turn, no hidden gesture.
+	   The slot carries the timeline, because the face's overflow: hidden would make the face the
+	   picture's scroller for view(). A card with keyboard focus keeps its picture (above). Where
+	   scroll timelines are missing, the page stays mosaic. */
+	@supports (animation-timeline: view()) {
+		@media (hover: none) {
+			html[data-skin='teletekst'] .slot {
+				view-timeline: --tt-card block;
+			}
+
+			html[data-skin='teletekst']
+				.slot:not(:has(.turn:focus-visible))
+				.card.front
+				:is(.pic, .screen, .frame, .art, .winw, .photo)
+				img,
+			html[data-skin='teletekst'] .slot:not(:has(.turn:focus-visible)) .card.front .sender svg {
+				animation: teletekst-centre linear both;
+				animation-timeline: --tt-card;
+				animation-range: cover;
+			}
+		}
+	}
+}

@@ -1,0 +1,14 @@
+Bedstead 3.261
+Source: https://bjh21.me.uk/bedstead/ (bedstead.otf, version 3.261)
+Author: Ben Harris
+
+Licence: public domain.
+
+The author states that the Bedstead generator program and the glyphs newly designed for it are
+released into the public domain. The original SAA5050 character-generator bitmaps it reproduces are
+believed to be in the public domain in the UK under section 55 of the Copyright, Designs and Patents
+Act 1988, as applied by Schedule 1 paragraph 14(5).
+
+This file, bedstead-3261-latin.woff2, is a subset of bedstead.otf (Basic Latin, Latin-1, a few
+punctuation marks, arrows and the block and sextant mosaic characters), made with fonttools
+pyftsubset. The subset is in the public domain too.
