@@ -1,0 +1,1154 @@
+/*
+ * Lead sheet: every card is a photocopied page of a jazz lead sheet on a dark
+ * table. A hand-lettered title, staves drawn in CSS with repeat barlines,
+ * rehearsal marks A B C over the summary and the stack, the folio in the
+ * corner. The player card is the cover, with the index of tunes. Ink only.
+ *
+ * The notation is decoration: no tune is written down, and everything a
+ * reader needs stays in plain type (README.md).
+ */
+
+@font-face {
+	font-family: 'leadsheet-hand';
+	font-weight: 700;
+	font-display: swap;
+	src: url('/fonts/leadsheet-kalam-700.woff2') format('woff2');
+}
+
+@keyframes leadsheet-play {
+	0% {
+		translate: 0 0;
+		opacity: 0;
+	}
+
+	6%,
+	94% {
+		opacity: 1;
+	}
+
+	100% {
+		translate: 78cqw 0;
+		opacity: 0;
+	}
+}
+
+@keyframes leadsheet-write {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+
+	to {
+		clip-path: inset(0);
+	}
+}
+
+html[data-skin='leadsheet'] {
+	--radius: 0;
+	--rule: 1px;
+	--drop: 9px;
+	--shadow-filter: blur(12px);
+	--tilt: 6;
+	--hand: 'leadsheet-hand', var(--sans);
+	--sg: 1.9cqw;
+	--line: color-mix(in srgb, var(--ink) 78%, var(--card));
+	--toner: color-mix(in srgb, var(--ink) 9%, transparent);
+
+	/* The table: one soft lamp over a dark top. */
+	& body {
+		background: radial-gradient(
+				110% 70% at 50% 10%,
+				color-mix(in srgb, var(--paper) 90%, var(--card)),
+				var(--paper) 70%
+			)
+			var(--paper);
+	}
+
+	& .shadow {
+		background: var(--shade);
+		opacity: 0.85;
+	}
+
+	/* ---- paper: a photocopy, speckled, with a copier streak --------------- */
+
+	& .slot:not(.ticket) .card,
+	& .ticket .main,
+	& .ticket .stub {
+		color: var(--ink);
+		border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+		background:
+			radial-gradient(circle, var(--toner) 0 0.7px, transparent 1.1px) 0 0 / 23px 29px,
+			radial-gradient(circle, var(--toner) 0 0.6px, transparent 1px) 9px 13px / 31px 37px,
+			radial-gradient(
+					circle,
+					color-mix(in srgb, var(--ink) 14%, transparent) 0 0.8px,
+					transparent 1.2px
+				)
+				17px 5px / 41px 43px,
+			linear-gradient(
+				90deg,
+				transparent 93%,
+				color-mix(in srgb, var(--ink) 7%, transparent) 93.6% 94.3%,
+				transparent 95%
+			),
+			radial-gradient(130% 110% at 50% 45%, transparent 62%, var(--toner)),
+			linear-gradient(170deg, var(--sheet), color-mix(in srgb, var(--sheet) 95%, var(--ink)));
+	}
+
+	& .card::after,
+	& .player .front::before {
+		display: none;
+	}
+
+	/* ---- type: one hand for titles; everything else is the site's own ------ */
+
+	& .disp {
+		font-family: var(--hand);
+		font-weight: 700;
+		font-stretch: normal;
+		text-transform: none;
+		letter-spacing: 0;
+		line-height: 1.02;
+	}
+
+	& .front {
+		--title-size: 10cqw;
+	}
+
+	& .article .front {
+		--title-size: 6.4cqw;
+	}
+
+	& .liner .front {
+		--title-size: 9cqw;
+	}
+
+	& .player .front {
+		--title-size: 13cqw;
+	}
+
+	& .ticket .front {
+		--title-size: 9.5cqw;
+	}
+
+	& .back {
+		--title-size: max(1.25rem, 7.4cqw);
+	}
+
+	/* A rehearsal mark: a hand-lettered letter in a ruled box. */
+	& :where(.sk-summary, .sk-stack, .liner .front ol, .sk-plate, .back .bb h3)::before {
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		width: max(18px, 6.4cqw);
+		height: max(18px, 6.4cqw);
+		border: 2px solid var(--ink);
+		background: var(--sheet);
+		color: var(--ink);
+		font: 700 max(12px, 4.2cqw) / 1 var(--hand);
+		rotate: -3deg;
+	}
+
+	/* ---- a front: a page of the tune -------------------------------------- */
+
+	& .slot:not(.ticket, .player) .front {
+		display: grid;
+		grid-template:
+			't t' auto
+			'p r' auto
+			'p c' auto
+			'b b' minmax(14cqw, 1fr)
+			's s' auto
+			'k k' auto / max-content minmax(0, 1fr);
+
+		/* No row gap: most rows are empty on most kinds, and each gap would still be paid. The
+		   fields keep their own margins. */
+		gap: 0 3cqw;
+		/* The right side clears the gutter shade along the fore edge. */
+		padding: 5cqw 7cqw 3.6cqw 6.5cqw;
+	}
+
+	&
+		.slot:not(.ticket, .player)
+		.front
+		:is(.label, .label > div:not(.print), .mid, .mid > div:not(.print)) {
+		display: contents;
+	}
+
+	/* Real words stay in the page for a screen reader; the plate prints them. */
+	& .slot:not(.ticket, .player) .front :is(.meta, .sub, .cap, .kicker, footer, .lines, .tick),
+	& .player .front :is(.frame img) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	& :is(.win, .screws, .meter, .prog, .cols, .sender, .polaroid .strip, .dot, .code, .disc) {
+		display: none;
+	}
+
+	& .slot:not(.ticket, .player) .front > .disp,
+	& .slot:not(.ticket, .player) .front .mid .disp,
+	& .slot:not(.ticket, .player) .front .label .disp {
+		grid-area: t;
+		margin: 0 0 2.4cqw;
+		justify-self: center;
+		text-align: center;
+		rotate: -1deg;
+		text-wrap: balance;
+	}
+
+	/* The plate is a subgrid, so its fields land in the page's own areas. */
+	& .slot:not(.ticket) .sk-plate {
+		display: grid;
+		grid-area: 1 / 1 / -1 / -1;
+		grid-template: subgrid / subgrid;
+		pointer-events: none;
+	}
+
+	&
+		.sk-plate
+		> :is(
+			.sk-badge,
+			.sk-of,
+			.sk-title,
+			.sk-platform,
+			.sk-from,
+			.sk-to,
+			.sk-family-code,
+			.sk-family,
+			.sk-siblings
+		) {
+		display: none;
+	}
+
+	/* Polaroid and slide print no title of their own: the plate's stands in. */
+	& :is(.polaroid, .slide) .sk-plate > .sk-title {
+		display: block;
+		grid-area: t;
+		margin: 0 0 2.4cqw;
+		justify-self: center;
+		rotate: -1deg;
+		font: 700 var(--title-size) / 1.02 var(--hand);
+	}
+
+	& .sk-period {
+		grid-area: p;
+		/* On the role's line, so the meta reads as one row under the title. Its column is
+		   as wide as the period, so a long role wraps and the period never does. */
+		align-self: first baseline;
+		white-space: nowrap;
+		font: italic 400 max(0.6875rem, 3.3cqw) / 1.3 var(--sans);
+	}
+
+	& .sk-role {
+		grid-area: r;
+		align-self: first baseline;
+		justify-self: end;
+		text-align: right;
+		font: 600 max(0.6875rem, 3.5cqw) / 1.25 var(--sans);
+	}
+
+	& :is(.sk-client, .sk-credit) {
+		grid-area: c;
+		justify-self: end;
+		text-align: right;
+		font: italic 400 max(0.6875rem, 3.3cqw) / 1.3 var(--sans);
+	}
+
+	/* The folio closes the stack's line, on its baseline, wherever the page ends. It shares the
+	   stack's full-width row, so a wide role above cannot squeeze the stack. */
+	& .sk-no {
+		grid-area: k;
+		align-self: last baseline;
+		justify-self: end;
+		margin-top: 2.6cqw;
+		font: 700 max(1rem, 5.2cqw) / 1 var(--hand);
+	}
+
+	/* The band: staves, bar lines, repeat barlines at both ends. */
+	& .slot:not(.ticket, .player) .sk-fx {
+		display: block;
+		grid-area: b;
+		position: relative;
+		pointer-events: none;
+		margin: 4.6cqw 0 2.4cqw;
+		background:
+			linear-gradient(
+					90deg,
+					transparent calc(25% - 0.5px),
+					var(--line) 0 calc(25% + 0.5px),
+					transparent 0 calc(50% - 0.5px),
+					var(--line) 0 calc(50% + 0.5px),
+					transparent 0 calc(75% - 0.5px),
+					var(--line) 0 calc(75% + 0.5px),
+					transparent 0
+				)
+				0 0 / 100% 100%,
+			repeating-linear-gradient(
+					var(--line) 0 1px,
+					transparent 1px var(--sg),
+					var(--line) var(--sg) calc(var(--sg) + 1px),
+					transparent 0 calc(var(--sg) * 2),
+					var(--line) calc(var(--sg) * 2) calc(var(--sg) * 2 + 1px),
+					transparent 0 calc(var(--sg) * 3),
+					var(--line) calc(var(--sg) * 3) calc(var(--sg) * 3 + 1px),
+					transparent 0 calc(var(--sg) * 4),
+					var(--line) calc(var(--sg) * 4) calc(var(--sg) * 4 + 1px),
+					transparent 0 calc(var(--sg) * 7.5)
+				)
+				0 1cqw;
+	}
+
+	& .slot:not(.ticket, .player) .sk-fx::before,
+	& .slot:not(.ticket, .player) .sk-fx::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: -1px;
+		z-index: 2;
+		width: 12px;
+		background:
+			radial-gradient(circle, var(--ink) 0 1.7px, transparent 2.2px) 7px calc(50% - 6px) / 5px 5px
+				no-repeat,
+			radial-gradient(circle, var(--ink) 0 1.7px, transparent 2.2px) 7px calc(50% + 6px) / 5px 5px
+				no-repeat,
+			linear-gradient(
+				90deg,
+				var(--ink) 0 3.5px,
+				transparent 0 5.5px,
+				var(--ink) 0 6.5px,
+				transparent 0
+			);
+	}
+
+	& .slot:not(.ticket, .player) .sk-fx::after {
+		left: auto;
+		right: -1px;
+		scale: -1 1;
+	}
+
+	/* The picture, photocopied onto the staves. */
+	& .slot:not(.ticket, .player) .front :is(.print, .photo, .winw) {
+		grid-area: b;
+		position: relative;
+		inset: auto;
+		z-index: 1;
+		width: auto;
+		height: auto;
+		min-height: 0;
+		aspect-ratio: auto;
+		margin: calc(4.6cqw + 2.8cqw) 7cqw calc(2.4cqw + 2.8cqw);
+		padding: 0;
+		border: 0;
+		box-shadow: none;
+		transform: none;
+		background: none;
+		isolation: auto;
+		mix-blend-mode: multiply;
+		overflow: hidden;
+
+		/* A rotated print is a layer of its own; under the card's lean Chromium would hit it before
+		   the turn button. The button is the only target on a front. */
+		pointer-events: none;
+	}
+
+	& .slot:not(.ticket, .player) .front :is(.print, .photo, .winw) img {
+		mix-blend-mode: multiply;
+		animation: none;
+		filter: grayscale(1) brightness(var(--print-lift, 2.4)) contrast(1.45);
+	}
+
+	& .slot:not(.ticket, .player) .front :is(.photo, .winw) img {
+		filter: grayscale(1) brightness(1.15) contrast(1.4);
+	}
+
+	/* Mark A over the band, and the red playhead under it. */
+	& .slot:not(.ticket, .player) .sk-plate::before {
+		content: 'A';
+		grid-area: b;
+		align-self: start;
+		justify-self: start;
+		z-index: 3;
+		translate: -45% calc(4.6cqw - 45%);
+	}
+
+	& .slot:not(.ticket, .player) .sk-plate::after {
+		content: '';
+		grid-area: b;
+		align-self: stretch;
+		justify-self: start;
+		z-index: 3;
+		width: 10px;
+		margin: calc(4.6cqw - 7px) 0 calc(2.4cqw - 4px) 2cqw;
+		opacity: 0;
+		background:
+			conic-gradient(from -30deg at 50% 100%, var(--pencil) 60deg, transparent 0) 50% 0 / 10px 7px
+				no-repeat,
+			linear-gradient(var(--pencil) 0 0) 50% 0 / 2px 100% no-repeat;
+	}
+
+	/* The first time a card is on screen the playhead reads it once and the staves are written in
+	   behind it. The photo has no staves, and its tape sits outside the band. */
+	& .slot.is-seen:not(.ticket, .player) .sk-plate::after {
+		animation: leadsheet-play 2.6s linear 0.3s backwards;
+	}
+
+	& .slot.is-seen:not(.ticket, .player, [data-kind='photo']) .sk-fx {
+		animation: leadsheet-write 2.6s linear 0.3s backwards;
+	}
+
+	/* Under a hand, a finger or keyboard focus it keeps playing. The same animation name, so on
+	   release it finishes rather than starting over. */
+	&
+		.slot:not(.ticket, .player):is(:hover, .is-pressed, :has(.turn:focus-visible))
+		.sk-plate::after {
+		animation: leadsheet-play 2.6s linear infinite;
+	}
+
+	/* B: the summary. C: the stack. Plain type, a mark beside each. */
+	& :is(.sk-summary, .sk-stack) {
+		position: relative;
+		padding-left: 9cqw;
+	}
+
+	& :is(.sk-summary, .sk-stack)::before {
+		position: absolute;
+		top: 0;
+		left: 0;
+	}
+
+	& .slot:not(.player) .sk-summary {
+		grid-area: s;
+		margin-top: 1.2cqw;
+		font: 400 max(0.75rem, 3.8cqw) / 1.38 var(--sans);
+		text-wrap: pretty;
+	}
+
+	& .sk-summary::before {
+		content: 'B';
+	}
+
+	& .sk-stack {
+		grid-area: k;
+		margin: 2.6cqw 0 0;
+		padding-right: 9cqw;
+		list-style: none;
+		font: 500 max(0.75rem, 3.6cqw) / 1.4 var(--sans);
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.06em;
+	}
+
+	& .sk-stack::before {
+		content: 'C';
+		font-variant-caps: normal;
+		letter-spacing: 0;
+	}
+
+	& .sk-stack li {
+		display: inline;
+	}
+
+	& .sk-stack li + li::before {
+		content: ' · ';
+	}
+
+	/* The liner's lines: the tune list of the page, under mark B. */
+	& .liner .front ol {
+		grid-area: s;
+		position: relative;
+		margin: 0;
+		padding: 0 0 0 9cqw;
+		list-style: none;
+		background: none;
+		font: 400 max(0.75rem, 3.7cqw) / 1.5 var(--sans);
+		text-transform: none;
+		letter-spacing: 0;
+	}
+
+	& .liner .front ol::before {
+		content: 'B';
+		position: absolute;
+		top: 0;
+		left: 0;
+	}
+
+	& .liner .front li {
+		width: auto;
+		animation: none;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	& .liner .front li::before,
+	& .liner .front li::after {
+		display: none;
+	}
+
+	/* ---- the player: the cover, with the index of tunes ------------------- */
+
+	& .player .front {
+		display: grid;
+		grid-template:
+			'o' auto
+			't' auto
+			's' auto
+			'd' auto
+			'x' minmax(0, 1fr)
+			'n' auto / minmax(0, 1fr);
+		padding: 6cqw 6.5cqw 4cqw;
+		gap: 0;
+		background-color: var(--sheet);
+	}
+
+	& .player .frame {
+		display: contents;
+	}
+
+	& .player .open {
+		grid-area: o;
+		position: static;
+		justify-self: end;
+		z-index: 2;
+		padding: 0.6cqw 1.8cqw;
+		background: none;
+		color: var(--pencil);
+		border: 2px solid var(--pencil);
+		font: 700 max(0.6875rem, 3cqw) / 1.1 var(--mono);
+		letter-spacing: 0.14em;
+		rotate: 7deg;
+		mix-blend-mode: multiply;
+	}
+
+	& .player .front > .disp {
+		grid-area: t;
+		justify-self: center;
+		margin: 2cqw 0 1cqw;
+		rotate: -1.5deg;
+	}
+
+	& .player .sk-summary {
+		grid-area: s;
+		justify-self: center;
+		padding: 0;
+		font: italic 400 max(0.8125rem, 4.2cqw) / 1.3 var(--sans);
+	}
+
+	& .player .sk-summary::before {
+		display: none;
+	}
+
+	& .player .front dl {
+		grid-area: d;
+		display: grid;
+		grid-template-columns: auto auto;
+		justify-content: center;
+		gap: 0.4cqw 2.4cqw;
+		margin: 1.6cqw 0 0;
+		padding: 0 0 3cqw;
+		border: 0;
+		border-bottom: 1.5px solid var(--ink);
+		font: 500 max(0.6875rem, 2.9cqw) / 1.4 var(--mono);
+	}
+
+	& .player .front dl dt {
+		justify-self: end;
+		opacity: 0.7;
+	}
+
+	& .player .front dl dd {
+		margin: 0;
+	}
+
+	& .player .sk-plate {
+		display: contents;
+	}
+
+	& .player .sk-plate::before {
+		display: none;
+	}
+
+	& .player .sk-index {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-evenly;
+		grid-area: x;
+		min-height: 0;
+		margin: 1.6cqw 0 0;
+		padding: 0;
+		list-style: none;
+		font: 400 max(0.6875rem, 3.4cqw) / 1.22 var(--sans);
+	}
+
+	/* A long title wraps. The leader is drawn on the last line's baseline: at a line height of 1.22,
+	   Instrument Sans's ascent plus descent, that is its descent, 0.25em, above the entry's bottom.
+	   A band of paper under the words (a sheet-coloured underline, painted below the glyphs) keeps
+	   the dots out of the text. */
+	& .player .sk-index li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: last baseline;
+		column-gap: 1cqw;
+		background: radial-gradient(circle, var(--line) 0 0.8px, transparent 1.1px) 0
+			calc(100% - 0.25em) / 5px 3px repeat-x;
+		text-decoration: underline 0.42em var(--sheet);
+		text-decoration-skip-ink: none;
+		text-underline-offset: -0.2em;
+		text-wrap: pretty;
+	}
+
+	& .player .sk-index li span {
+		grid-column: 2;
+		grid-row: 1;
+		padding-left: 1cqw;
+		background: var(--sheet);
+		font: 700 max(0.75rem, 3.6cqw) / 1 var(--hand);
+	}
+
+	& .player .sk-index li[data-current] {
+		text-decoration: underline 1.5px;
+		text-underline-offset: 0.18em;
+	}
+
+	& .player .sk-index li:first-child {
+		background: none;
+	}
+
+	/* A cover has no folio; its page is the first line of the index. */
+	& .player .sk-no {
+		display: none;
+	}
+
+	/* ---- the ticket: the last page, torn along the dotted line ------------ */
+
+	& .ticket .front > .sk-plate {
+		display: none;
+	}
+
+	& .ticket .main {
+		border-right: 0;
+	}
+
+	& .ticket .stub {
+		border-left: 1.5px dashed var(--ink);
+	}
+
+	& .ticket .stub b {
+		font: 700 7cqw / 1 var(--hand);
+		text-transform: none;
+	}
+
+	/* The ticket's labels sit on a narrow card: an 11px floor. */
+	& .ticket :is(.main, .stub) > .meta {
+		font-size: max(0.6875rem, 2.6cqw);
+	}
+
+	/* Keep the main half's labels off the perforation. */
+	& .ticket .main > .meta {
+		padding-right: 3cqw;
+	}
+
+	& .ticket .main .disp {
+		margin: 5cqw 0 1.5cqw;
+		rotate: -1deg;
+	}
+
+	/* The bar code becomes two empty staves to write the message on. */
+	& .ticket .main .code {
+		display: block;
+		flex: 1 1 auto;
+		min-height: calc(var(--sg) * 4 + 1px);
+		margin-top: 4cqw;
+		background: repeating-linear-gradient(
+			var(--line) 0 1px,
+			transparent 1px var(--sg),
+			var(--line) var(--sg) calc(var(--sg) + 1px),
+			transparent 0 calc(var(--sg) * 2),
+			var(--line) calc(var(--sg) * 2) calc(var(--sg) * 2 + 1px),
+			transparent 0 calc(var(--sg) * 3),
+			var(--line) calc(var(--sg) * 3) calc(var(--sg) * 3 + 1px),
+			transparent 0 calc(var(--sg) * 4),
+			var(--line) calc(var(--sg) * 4) calc(var(--sg) * 4 + 1px),
+			transparent 0 calc(var(--sg) * 7.5)
+		);
+	}
+
+	& .ticket .stamp {
+		background: none;
+		color: var(--pencil);
+		border: 2px solid var(--pencil);
+		mix-blend-mode: multiply;
+	}
+
+	/* ---- a back: page two of the tune ------------------------------------- */
+
+	& .back .bh {
+		background: none;
+		color: var(--ink);
+		padding: 2.4cqw 4cqw;
+		border-bottom: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+	}
+
+	& .turn-back:focus-visible {
+		outline-color: var(--focus);
+	}
+
+	& .back .bb {
+		counter-reset: leadsheet-mark;
+		padding: 3.4cqw 4cqw 4cqw 4.5cqw;
+	}
+
+	/* The sleeve's links sit on the bottom edge: room for their 44px touch area. */
+	& .back .bb.cover {
+		padding-bottom: max(4cqw, 16px);
+	}
+
+	/* Not rotated: a full-width title would overhang its box and scroll sideways. */
+	& .back .disp {
+		font-size: var(--title-size);
+		text-align: center;
+	}
+
+	/* Block, not flex: under large text the words have to be free to wrap. */
+	& .back .bb h3 {
+		display: block;
+		font: 700 max(0.75rem, 3.8cqw) / 1.15 var(--hand);
+		letter-spacing: 0;
+		text-transform: none;
+		overflow-wrap: anywhere;
+	}
+
+	& .back .bb h3::before {
+		counter-increment: leadsheet-mark;
+		content: counter(leadsheet-mark, upper-alpha);
+		display: inline-grid;
+		width: max(15px, 5cqw);
+		height: max(15px, 5cqw);
+		margin-right: 1.6cqw;
+		border-width: 1.5px;
+		font-size: max(10px, 3.4cqw);
+		vertical-align: -0.15em;
+	}
+
+	& .go {
+		background: none;
+		color: var(--ink);
+		border: 1.5px solid var(--ink);
+		box-shadow: 2px 2px 0 var(--ink);
+	}
+
+	& .go:hover {
+		background: var(--ink);
+		color: var(--card);
+	}
+
+	& .back :is(.jcard .top, .slotline, .byline, .mount .plate, .tv .display, .tv .np) {
+		background: none;
+		color: var(--ink);
+	}
+
+	/* ---- a back that runs short: the rest of the page is empty staves ------
+	   Faint, whole staves only (`round` fits a whole number, evenly spaced), between the
+	   last line of text and the links. On a back that is full they shrink to nothing. */
+	& .back {
+		--blank-line: color-mix(in srgb, var(--line) 24%, transparent);
+		--blank: linear-gradient(
+				var(--blank-line) 0 1px,
+				transparent 0 var(--sg),
+				var(--blank-line) 0 calc(var(--sg) + 1px),
+				transparent 0 calc(var(--sg) * 2),
+				var(--blank-line) 0 calc(var(--sg) * 2 + 1px),
+				transparent 0 calc(var(--sg) * 3),
+				var(--blank-line) 0 calc(var(--sg) * 3 + 1px),
+				transparent 0 calc(var(--sg) * 4),
+				var(--blank-line) 0 calc(var(--sg) * 4 + 1px),
+				transparent 0
+			)
+			0 0 / 100% calc(var(--sg) * 7.5) no-repeat round;
+	}
+
+	& .back :is(.bb.entry, .bb.clip, .bb.photoback, .np)::after {
+		content: '';
+		flex: 1 1 0;
+		min-height: 0;
+		order: 1;
+		margin-top: 2cqw;
+		background: var(--blank);
+	}
+
+	& .back :is(.entry, .clip) .links,
+	& .back .np .timeline {
+		order: 2;
+	}
+
+	/* The tape: Side A and B end at their last line, the rule between them too; the staves
+	   run under both. */
+	& .back .jcard .sides {
+		grid-template-rows: auto 1fr;
+		/* A little more room for Side B, so its heading holds one line. */
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	}
+
+	& .back .jcard .sides section {
+		padding-inline: 2.6cqw;
+	}
+
+	& .back .jcard .sides::after {
+		content: '';
+		grid-column: 1 / -1;
+		margin: 1cqw 3.2cqw 3cqw;
+		background: var(--blank);
+	}
+
+	& .back .jcard .sides h3 {
+		font-size: max(0.6875rem, 3.2cqw);
+		text-wrap: pretty;
+	}
+
+	/* Side B's labels sit over their values, ruled like Side A's lines. */
+	& .back .jcard dl div {
+		display: grid;
+		gap: 0.4cqw;
+		padding-bottom: 0.9cqw;
+		border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+	}
+
+	/* The slide mount: the title at the head of the page, the staves under it, no frame. */
+	& .back .mount .plate {
+		grid-template-rows: auto 1fr;
+		place-items: stretch;
+		gap: 2cqw;
+		padding: 0;
+		border: 0;
+	}
+
+	& .back .mount .plate h2 {
+		font-size: max(1.25rem, 9cqw);
+	}
+
+	& .back .mount .plate::after {
+		content: '';
+		background: var(--blank);
+	}
+
+	/* The print's back: the title in the same hand as the caption on its front. */
+	/* Its turn-back bar lies over the foot of the page: the staves stop above it. */
+	& .back .bb.photoback::after {
+		margin-bottom: max(2.75rem, 12cqw);
+	}
+
+	/* That bar is only as wide as its button and number, so the rule that closes every other
+	   back's head would float under them, tied to nothing. */
+	& .back:has(> .bb.photoback) > .bh {
+		border-bottom: 0;
+	}
+
+	& .back .photoback h2 {
+		font: 700 max(1.125rem, 6cqw) / 1.1 var(--hand);
+	}
+
+	/* How I work: three long paragraphs, set loose. The liner scrolls on every skin (the
+	   remote's Down scrolls it first), so it scrolls by a page's worth, never by a few
+	   clipped pixels. At rest the page must end on a whole line: every row below the
+	   title is one body line (--leadsheet-line) tall, and the space between the title and the
+	   list takes up the remainder, so the bottom edge falls between two lines.
+	   All of it needs round() and mod(). A browser without them keeps the shared liner, which
+	   scrolls the same and may stop mid-line; it must never see the property, which would
+	   compute to its 0px initial value and fold every line to nothing. */
+	@supports (height: round(1px, 1px)) and (height: mod(1px, 1px)) {
+		& .back .bb.scroll {
+			--leadsheet-line: round(1.55em, 1px);
+			gap: 0;
+			padding-bottom: round(4cqw, 1px);
+		}
+
+		& .back .bb.scroll .disp {
+			line-height: calc(var(--leadsheet-line) * 2);
+		}
+
+		/* The remainder: the box's height (100%, its content box, plus the bottom padding,
+		   less the list's margin) modulo one line. */
+		& .back .bb.scroll::before {
+			content: '';
+			flex: none;
+			order: 1;
+			height: mod(100% + round(4cqw, 1px) - var(--leadsheet-line) * 0.5, var(--leadsheet-line));
+		}
+
+		& .back .scroll .principles {
+			order: 2;
+			margin-top: calc(var(--leadsheet-line) * 0.5);
+			gap: var(--leadsheet-line);
+		}
+
+		& .back .scroll .principles :is(h3, p) {
+			line-height: var(--leadsheet-line);
+		}
+
+		/* Floated, so the mark cannot make the heading's line taller than one line. */
+		& .back .scroll .principles h3::before {
+			float: left;
+			height: min(max(15px, 5cqw), var(--leadsheet-line));
+			margin-top: calc((var(--leadsheet-line) - min(max(15px, 5cqw), var(--leadsheet-line))) / 2);
+		}
+	}
+
+	& .back :is(.clip, .scroll) .disp {
+		text-wrap: balance;
+	}
+}
+
+/* The liner's body line. Registered, so `1.55em` is resolved once, on the body, and the
+   title and headings inherit that length rather than their own em. @property is global,
+   hence the skin's prefix; nothing outside the liner rule above sets or reads it. */
+@property --leadsheet-line {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+/* Motion: never when asked to keep still. The shared rules stop .is-seen too; this is the belt. */
+@media (prefers-reduced-motion: reduce) {
+	html[data-skin='leadsheet'] .sk-plate::after,
+	html[data-skin='leadsheet'] .sk-fx {
+		animation: none !important;
+	}
+}
+
+/* Fronts that differ: a paper per pigment, a page per kind, a hand per family. */
+html[data-skin='leadsheet'] {
+	/* Copier stock: every pigment is a paper of its own. */
+	& .slot {
+		--sheet: var(--field);
+	}
+
+	/* ---- a photo: a print taped into the book, no staves behind it -------- */
+	& .slot[data-kind='photo'] .sk-fx,
+	& .slot[data-kind='photo'] .front :is(.photo, .winw) {
+		/* The top margin clears the tape off the date above it. */
+		margin: 6cqw 6cqw 1.6cqw;
+		rotate: 1.2deg;
+	}
+
+	& .slot[data-kind='photo'] .sk-fx {
+		background: none;
+	}
+
+	& .slot[data-kind='photo'] .front :is(.photo, .winw) {
+		padding: 2cqw;
+		background: var(--card);
+		box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 35%, transparent);
+		mix-blend-mode: normal;
+	}
+
+	& .slot[data-kind='photo'] .front :is(.photo, .winw) img {
+		mix-blend-mode: normal;
+		filter: grayscale(1) contrast(1.12);
+	}
+
+	/* Two strips of tape over the top corners. */
+	& .slot[data-kind='photo'] .sk-fx::before,
+	& .slot[data-kind='photo'] .sk-fx::after {
+		top: -1.4cqw;
+		bottom: auto;
+		left: -3.4cqw;
+		width: 14cqw;
+		height: 4.6cqw;
+		background: color-mix(in srgb, var(--card) 62%, var(--ink) 8%);
+		border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+		rotate: -36deg;
+		scale: none;
+	}
+
+	& .slot[data-kind='photo'] .sk-fx::after {
+		left: auto;
+		right: -3.4cqw;
+		rotate: 36deg;
+	}
+
+	& .slot[data-kind='photo'] .sk-plate::before,
+	& .slot[data-kind='photo'] .sk-plate::after {
+		display: none;
+	}
+
+	/* The caption, written under the print. */
+	& .slot[data-kind='photo'] .sk-summary {
+		justify-self: center;
+		padding: 0;
+		margin-top: 2.4cqw;
+		font: 700 max(1rem, 5.6cqw) / 1.1 var(--hand);
+		rotate: -2deg;
+	}
+
+	& .slot[data-kind='photo'] .sk-summary::before {
+		display: none;
+	}
+
+	/* ---- an article: a chord chart, slashes on one line per row ----------- */
+	& .slot[data-kind='article'] .sk-fx {
+		/* The chart ends on a whole row, never a sliver of the next one. A row is slashes in
+		   its top half and blank below, so the band stops halfway down the last row's blank
+		   half (1.7cqw short of the next row): layout rounds a length up by a fraction of a
+		   pixel, and at 2x that fraction is a device pixel of the next row's slashes.
+		   The area less the band's margins (7cqw), plus that 1.7cqw, in whole rows, less 1.7cqw.
+		   Without round() this is dropped and the band fills its area as before. */
+		max-height: calc(round(down, 100% - 5.3cqw, 6.8cqw) - 1.7cqw);
+		background:
+			conic-gradient(from 270deg at 1px 3.4cqw, var(--ink) 0 90deg, transparent 0) 0 0 / 25% 6.8cqw,
+			conic-gradient(from 270deg at 1px 3.4cqw, var(--ink) 0 90deg, transparent 0) 100% 0 / 1px
+				6.8cqw repeat-y,
+			repeating-linear-gradient(
+				transparent 0 calc(1.7cqw - 0.5px),
+				var(--line) 0 calc(1.7cqw + 0.5px),
+				transparent 0 6.8cqw
+			);
+	}
+
+	& .slot[data-kind='article'] .sk-fx::before {
+		inset: 0;
+		width: auto;
+		background: linear-gradient(
+				-64deg,
+				transparent calc(50% - 1.5px),
+				var(--ink) 0 calc(50% + 1.5px),
+				transparent 0
+			)
+			0 0 / 6.25% 3.4cqw;
+		mask: repeating-linear-gradient(var(--ink) 0 3.4cqw, transparent 0 6.8cqw);
+	}
+
+	& .slot[data-kind='article'] .sk-fx::after {
+		display: none;
+	}
+
+	/* ---- a work with no picture: a grid of empty chord boxes -------------- */
+	& .slot[data-kind='work']:not(:has(.print)) .sk-fx {
+		margin-inline: 4cqw;
+		background:
+			linear-gradient(var(--ink) 0 3px, transparent 0),
+			repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 0 2.4cqw),
+			repeating-linear-gradient(var(--line) 0 1px, transparent 0 3cqw);
+		background-size: calc(12cqw + 1px) calc(12cqw + 1px);
+		background-position: center;
+		background-repeat: space;
+	}
+
+	& .slot[data-kind='work']:not(:has(.print)) .sk-fx::before,
+	& .slot[data-kind='work']:not(:has(.print)) .sk-fx::after {
+		display: none;
+	}
+
+	/* ---- how I work: a set list on ruled paper, no staves ----------------- */
+	& .slot.liner .sk-fx,
+	& .slot.liner .sk-plate::before,
+	& .slot.liner .sk-plate::after {
+		display: none;
+	}
+
+	& .liner .front ol {
+		grid-row: b-start / s-end;
+		align-self: stretch;
+		margin-top: 2cqw;
+		padding-left: 10cqw;
+		/* A wide pitch: three tunes on a short page, not three on a ream of empty lines. */
+		font: 500 max(0.875rem, 4.8cqw) / 2.9 var(--sans);
+		background:
+			linear-gradient(
+				90deg,
+				transparent calc(8cqw - 1px),
+				color-mix(in srgb, var(--pencil) 70%, transparent) 0 8cqw,
+				transparent 0
+			),
+			repeating-linear-gradient(transparent 0 calc(2.9em - 1px), var(--line) 0 2.9em);
+	}
+
+	& .liner .front ol::before {
+		content: 'A';
+		top: 0.78em;
+	}
+
+	& .slot.liner .front li {
+		display: block;
+		height: auto;
+		margin: 0;
+		padding: 0;
+		font: inherit;
+	}
+
+	/* ---- each family keeps its own hand -------------------------------------- */
+	& .slot:not(.ticket, .player)[data-family^='C'] .front .disp,
+	& .slot[data-family^='C'] .sk-plate > .sk-title {
+		justify-self: start;
+		text-align: left;
+		rotate: 0deg;
+	}
+
+	& .slot:not(.ticket, .player)[data-family^='W'] .front .disp {
+		justify-self: start;
+		text-align: left;
+		rotate: -2deg;
+		padding-bottom: 1cqw;
+		border-bottom: 2px solid var(--ink);
+	}
+
+	& .slot[data-family^='M'] .sk-plate > .sk-title {
+		justify-self: end;
+		rotate: 1.5deg;
+	}
+
+	/* Three bars to a line for C, two for W. */
+	& .slot[data-family^='C']:has(.print) .sk-fx {
+		background-image:
+			linear-gradient(
+				90deg,
+				transparent calc(33.3% - 0.5px),
+				var(--line) 0 calc(33.3% + 0.5px),
+				transparent 0 calc(66.7% - 0.5px),
+				var(--line) 0 calc(66.7% + 0.5px),
+				transparent 0
+			),
+			repeating-linear-gradient(
+				var(--line) 0 1px,
+				transparent 1px var(--sg),
+				var(--line) var(--sg) calc(var(--sg) + 1px),
+				transparent 0 calc(var(--sg) * 2),
+				var(--line) calc(var(--sg) * 2) calc(var(--sg) * 2 + 1px),
+				transparent 0 calc(var(--sg) * 3),
+				var(--line) calc(var(--sg) * 3) calc(var(--sg) * 3 + 1px),
+				transparent 0 calc(var(--sg) * 4),
+				var(--line) calc(var(--sg) * 4) calc(var(--sg) * 4 + 1px),
+				transparent 0 calc(var(--sg) * 7.5)
+			);
+	}
+
+	& .slot[data-family^='W'] .sk-fx {
+		background-size:
+			50% 6.8cqw,
+			1px 6.8cqw,
+			auto;
+	}
+
+	/* The rehearsal mark: a box for A, a double box for C, inked for W. */
+	& .slot[data-family^='C'] :is(.sk-summary, .sk-stack, .liner .front ol, .sk-plate)::before {
+		outline: 1px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	& .slot[data-family^='W'] :is(.sk-summary, .sk-stack, .sk-plate)::before {
+		background: var(--ink);
+		color: var(--sheet);
+		rotate: 3deg;
+	}
+
+	& .slot[data-family^='M'] :is(.sk-summary, .sk-stack, .sk-plate)::before {
+		border-width: 0 0 2px;
+		background: none;
+	}
+}
