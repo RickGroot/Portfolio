@@ -271,6 +271,76 @@ for (const viewport of [
 	});
 }
 
+const PICTURE =
+	'.card.front :is(.pic, .screen, .frame, .art, .winw, .photo) img, .card.front .sender svg';
+
+/** The filter on each pictured card's front picture, by slot index. */
+function pictures(page: Page) {
+	return page.locator('.slot').evaluateAll(
+		(slots, sel) =>
+			slots.flatMap((s, i) => {
+				const pic = s.querySelector(sel);
+				const r = s.getBoundingClientRect();
+				return pic && r.top >= 0 && r.bottom <= innerHeight
+					? [{ i, mosaic: getComputedStyle(pic).filter.startsWith('url(') }]
+					: [];
+			}),
+		PICTURE,
+	);
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+	test.describe(`the picture under a resting mouse, ${reducedMotion}`, () => {
+		test.use({ viewport: { width: 1440, height: 900 }, reducedMotion });
+
+		test('a hovered card shows its picture; the others keep the mosaic', async ({ page }) => {
+			await ready(page);
+			const before = await pictures(page);
+			expect(before.length).toBeGreaterThan(1);
+			expect(before.every((p) => p.mosaic)).toBe(true);
+			const { i } = before[0]!;
+			const slot = page.locator('.slot').nth(i);
+			const pic = slot.locator(PICTURE).first();
+			const box = (await slot.boundingBox())!;
+			const x = box.x + box.width / 2;
+			const y = box.y + box.height / 2;
+			await page.mouse.move(2, 2);
+			await page.mouse.move(x, y);
+			if (reducedMotion === 'no-preference') {
+				// A mouse passing over does not flicker every picture: the swap waits for it to rest.
+				expect(await pic.evaluate((el) => getComputedStyle(el).filter)).toMatch(/^url\(/);
+			}
+			await expect.poll(() => pic.evaluate((el) => getComputedStyle(el).filter)).toBe('none');
+			const after = await pictures(page);
+			expect(after.filter((p) => p.i !== i).every((p) => p.mosaic)).toBe(true);
+			// Only the picture changes: the turn button still takes the press.
+			const hit = await page.evaluate(
+				([px, py]) => !!document.elementFromPoint(px!, py!)?.closest('.turn'),
+				[x, y],
+			);
+			expect(hit).toBe(true);
+			await page.mouse.move(2, 2);
+			expect(await pic.evaluate((el) => getComputedStyle(el).filter)).toMatch(/^url\(/);
+		});
+
+		test('keyboard focus on a card shows its picture', async ({ page }) => {
+			await ready(page);
+			const { i } = (await pictures(page))[0]!;
+			const slot = page.locator('.slot').nth(i);
+			await page.keyboard.press('Tab');
+			await slot.locator('.card.front .turn').focus();
+			await expect
+				.poll(() =>
+					slot
+						.locator(PICTURE)
+						.first()
+						.evaluate((el) => getComputedStyle(el).filter),
+				)
+				.toBe('none');
+		});
+	});
+}
+
 test.describe('the first sight of a page', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 

@@ -338,6 +338,30 @@ html[data-skin='teletekst'] .card.front .sender svg {
 	color: var(--green);
 }
 
+/* The mosaic is the page's look, not the project: a mouse resting on a card, or keyboard focus on
+   it, shows the picture itself. Only the picture changes; the turn button stays on top. */
+@media (hover: hover) and (pointer: fine) {
+	html[data-skin='teletekst']
+		.slot:hover
+		.card.front
+		:is(.pic, .screen, .frame, .art, .winw, .photo)
+		img,
+	html[data-skin='teletekst'] .slot:hover .card.front .sender svg {
+		filter: none;
+		image-rendering: auto;
+	}
+}
+
+html[data-skin='teletekst']
+	.slot:has(.turn:focus-visible)
+	.card.front
+	:is(.pic, .screen, .frame, .art, .winw, .photo)
+	img,
+html[data-skin='teletekst'] .slot:has(.turn:focus-visible) .card.front .sender svg {
+	filter: none;
+	image-rendering: auto;
+}
+
 html[data-skin='teletekst'] .sk-summary {
 	display: -webkit-box;
 	grid-row: 5;
@@ -953,5 +977,19 @@ html[data-skin='teletekst'] .slot .back .bb .principles h3 {
 		mask-position: top;
 		mask-repeat: no-repeat;
 		animation: teletekst-arrive 0.5s steps(20, end);
+	}
+
+	/* A mouse passing over the table does not flicker every picture it crosses: the picture comes
+	   once the mouse rests for a moment, and the mosaic is back as soon as it leaves. A filter
+	   cannot be blended, so it is a swap either way. */
+	@media (hover: hover) and (pointer: fine) {
+		html[data-skin='teletekst']
+			.slot:hover
+			.card.front
+			:is(.pic, .screen, .frame, .art, .winw, .photo)
+			img,
+		html[data-skin='teletekst'] .slot:hover .card.front .sender svg {
+			transition: filter 0s 0.15s allow-discrete;
+		}
 	}
 }

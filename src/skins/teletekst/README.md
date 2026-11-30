@@ -58,12 +58,19 @@ chips are blue with white text and the chosen one yellow with black.
   already, and the focus ring is the slot's crop marks outside the face, so it shows in full. The
   ticket is left out: its stub, the stub's focus ring and the torn stub reach past its face.
 - **Press.** A finger on a front gets the shared lift and gloss (`.slot.is-pressed`). The skin has
-  no card-level hover rule, so it needs no pressed twin; `.go:hover` is a link's own hover.
+  no pressed twin: its one card-level hover rule only lifts the mosaic (below), and a finger has
+  no hover. `.go:hover` is a link's own hover.
 - **Mosaic.** The card's existing image, through an inline SVG filter (`data:` URL): a light blur
   and gamma, then a tiled flood plus `feMorphology` dilate takes one sample per 4 x 4 block, and
   `feComponentTransfer` (discrete) cuts each channel to three levels. That gives 27 colours, enough
   to keep a photo or a screenshot recognisable while it still reads as blocks. No images in the
   skin. Pictures have square corners, the shared slide window's included.
+- **The picture itself.** A mouse resting on a card (`(hover: hover) and (pointer: fine)`), or
+  keyboard focus on its turn button, drops the filter so that card shows its real picture; the
+  others stay mosaic. The swap waits 0.15 s for the mouse to rest, so passing over the table does
+  not flicker; leaving restores the mosaic at once. A filter cannot be blended, so it is a swap,
+  and under reduced motion it has no delay. Only the picture changes: the `.turn` button stays on
+  top and takes the press.
 - **Fastext.** The card's own `.sk-siblings` links, laid out as the red, green and yellow keys,
   each with a black edge so a key in the page's own colour still shows. A label wraps to three
   lines before it is cut. The fourth, cyan key is a narrow empty block: there is no fourth link to
