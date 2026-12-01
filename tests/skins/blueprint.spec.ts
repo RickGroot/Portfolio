@@ -379,3 +379,225 @@ test('the mono face is the self-hosted B612 subset', async ({ page }) => {
 		.evaluate((el) => getComputedStyle(el).fontFamily);
 	expect(family.startsWith('blueprint-mono')).toBe(true);
 });
+
+/**
+ * The thread through a set: brass pins at each sheet of a family and a thread
+ * from pin to pin, drawn by .sk-pin and the four pseudo-element boxes of each
+ * .sk-link (index.astro). Nothing at rest; the set of a hovered or focused
+ * sheet comes up; only on the wide table.
+ */
+type Thread = {
+	pins: {
+		pin: string;
+		fam: string;
+		display: string;
+		opacity: number;
+		x: number;
+		y: number;
+		dur: string;
+	}[];
+	links: { fam: string; display: string; drawn: number; opacity: number[]; dur: string[] }[];
+};
+
+function threadOf(page: Page): Promise<Thread> {
+	return page.evaluate(() => {
+		const pins = [...document.querySelectorAll<HTMLElement>('.sk-pin')].map((e) => {
+			const s = getComputedStyle(e);
+			const r = e.getBoundingClientRect();
+			return {
+				pin: e.dataset['pin'] ?? '',
+				fam: e.dataset['fam'] ?? '',
+				display: s.display,
+				opacity: Number(s.opacity),
+				x: r.x + r.width / 2,
+				y: r.y + r.height / 2,
+				dur: s.transitionDuration,
+			};
+		});
+		const links = [...document.querySelectorAll<HTMLElement>('.sk-link')].map((l) => {
+			const b = l.querySelector('b')!;
+			const boxes = [l, b].flatMap((el) =>
+				(['::before', '::after'] as const).map((ps) => getComputedStyle(el, ps)),
+			);
+			const drawn = boxes.filter(
+				(s) => s.content !== 'none' && parseFloat(s.width) > 0 && parseFloat(s.height) > 0,
+			);
+			return {
+				fam: l.dataset['fam'] ?? '',
+				display: getComputedStyle(l).display,
+				drawn: drawn.length,
+				opacity: drawn.map((s) => Number(s.opacity)),
+				dur: drawn.map((s) => s.transitionDuration),
+			};
+		});
+		return { pins, links };
+	});
+}
+
+/** The sheet of the first pinned card: a card in a set. */
+async function aSetCard(page: Page) {
+	const code = await page.locator('.sk-pin').first().getAttribute('data-pin');
+	const slot = page.locator(`.slot[data-family="${code}"]`);
+	return { slot, fam: (await slot.getAttribute('data-fam')) ?? '' };
+}
+
+function expectOnly(t: Thread, fam: string | null) {
+	expect(t.pins.length).toBeGreaterThan(0);
+	expect(t.links.length).toBeGreaterThan(0);
+	for (const p of t.pins) {
+		expect(p.display, `pin ${p.pin}`).not.toBe('none');
+		expect(p.opacity, `pin ${p.pin}`).toBe(p.fam === fam ? 1 : 0);
+	}
+	for (const l of t.links) {
+		// One box of the four draws each link: the one pointing from pin to pin.
+		expect(l.drawn, `a link in set ${l.fam}`).toBe(1);
+		expect(l.opacity, `a link in set ${l.fam}`).toEqual([l.fam === fam ? 1 : 0]);
+	}
+}
+
+test.describe('the thread through a set, on the wide table', () => {
+	test.use({ viewport: { width: 1366, height: 900 } });
+
+	test('at rest no pin or thread shows', async ({ page }) => {
+		await ready(page);
+		expectOnly(await threadOf(page), null);
+	});
+
+	test('hovering a sheet brings up its set, pinned at each sheet', async ({ page }) => {
+		await ready(page);
+		const { slot, fam } = await aSetCard(page);
+		await slot.hover();
+		const t = await threadOf(page);
+		expectOnly(t, fam);
+		// Each pin sits at the top centre of its own sheet.
+		for (const p of t.pins.filter((x) => x.fam === fam)) {
+			const r = await boxOf(page.locator(`.slot[data-family="${p.pin}"]`));
+			expect(Math.abs(p.x - (r.left + r.right) / 2), `pin ${p.pin} x`).toBeLessThan(1.5);
+			expect(Math.abs(p.y - (r.top + 15)), `pin ${p.pin} y`).toBeLessThan(1.5);
+		}
+	});
+
+	test('keyboard focus on a sheet brings up its set', async ({ page }) => {
+		await ready(page);
+		let fam = '';
+		for (let i = 0; i < 60 && !fam; i++) {
+			await page.keyboard.press('Tab');
+			fam = await page.evaluate(() => {
+				const a = document.activeElement;
+				const slot = a?.matches('.turn') ? a.closest<HTMLElement>('.slot') : null;
+				const code = slot?.dataset['family'];
+				return code && document.querySelector(`.sk-pin[data-pin="${code}"]`)
+					? (slot.dataset['fam'] ?? '')
+					: '';
+			});
+		}
+		expect(fam, 'Tab reaches the turn button of a card in a set').not.toBe('');
+		expectOnly(await threadOf(page), fam);
+	});
+
+	test('the pins and the thread take no clicks', async ({ page }) => {
+		await ready(page);
+		const { slot } = await aSetCard(page);
+		await slot.hover();
+		const t = await threadOf(page);
+		const code = await slot.getAttribute('data-family');
+		const pin = t.pins.find((p) => p.pin === code)!;
+		// Whatever is under a pin or halfway along a thread is the sheet, not the drawing on it.
+		const hits = await page.evaluate(
+			(pts) =>
+				pts.map(([x, y]) => {
+					const el = document.elementFromPoint(x!, y!);
+					return el?.closest('.sk-pin, .sk-link')
+						? 'thread'
+						: el?.closest('.slot')
+							? 'sheet'
+							: 'table';
+				}),
+			t.pins.map((p) => [p.x, p.y]),
+		);
+		expect(hits.filter((h) => h === 'thread')).toEqual([]);
+		// A click on the pin turns the sheet under it.
+		await page.mouse.click(pin.x, pin.y);
+		await expect(slot).toHaveClass(/is-flipped/);
+	});
+
+	test('a dragged sheet takes its pin and thread along', async ({ page }) => {
+		await ready(page);
+		const { slot } = await aSetCard(page);
+		const code = await slot.getAttribute('data-family');
+		const box = await boxOf(slot);
+		const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+		await page.mouse.move(x, y);
+		const before = (await threadOf(page)).pins.find((p) => p.pin === code)!;
+		await page.mouse.down();
+		for (let i = 1; i <= 8; i++) await page.mouse.move(x + 15 * i, y + 10 * i);
+		await page.mouse.up();
+		await page.waitForTimeout(200);
+		const after = (await threadOf(page)).pins.find((p) => p.pin === code)!;
+		expect(after.opacity).toBe(1);
+		expect(Math.abs(after.x - before.x - 120), 'pin x follows').toBeLessThan(3);
+		expect(Math.abs(after.y - before.y - 80), 'pin y follows').toBeLessThan(3);
+	});
+
+	test('the set comes up at once under reduced motion, and eases in otherwise', async ({
+		page,
+	}) => {
+		await ready(page);
+		const { slot } = await aSetCard(page);
+		await slot.hover();
+		const durations = (t: Thread) => [
+			...t.pins.map((p) => p.dur),
+			...t.links.flatMap((l) => l.dur),
+		];
+		expect(new Set(durations(await threadOf(page)))).toEqual(new Set(['0s']));
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		expect(new Set(durations(await threadOf(page)))).toEqual(new Set(['0.18s']));
+		// A paused table is as still as reduced motion.
+		await page.locator('.still-toggle').click();
+		expect(new Set(durations(await threadOf(page)))).toEqual(new Set(['0s']));
+	});
+
+	test('switching to another look and back leaves no thread behind', async ({ page }) => {
+		await ready(page);
+		const choose = async (name: string) => {
+			await page.locator('.look-toggle').click();
+			await page.locator(`[data-skin-choice="${name}"]`).click();
+			await expect(page.locator('html')).toHaveAttribute('data-skin', name);
+		};
+		const other = await page
+			.locator('[data-skin-choice]:not([data-skin-choice="blueprint"])')
+			.first()
+			.getAttribute('data-skin-choice');
+		await choose(other!);
+		const gone = await page.evaluate(() => ({
+			shown: [...document.querySelectorAll('.sk-pin, .sk-link')].filter(
+				(e) => getComputedStyle(e).display !== 'none',
+			).length,
+			anchors: [...document.querySelectorAll('.slot')].filter(
+				(e) => getComputedStyle(e).anchorName !== 'none' && getComputedStyle(e).anchorName !== '',
+			).length,
+		}));
+		expect(gone).toEqual({ shown: 0, anchors: 0 });
+		await choose('blueprint');
+		await page.mouse.move(2, 890);
+		expectOnly(await threadOf(page), null);
+		const { slot, fam } = await aSetCard(page);
+		await slot.hover();
+		expectOnly(await threadOf(page), fam);
+	});
+});
+
+for (const width of [820, 390]) {
+	test(`at ${width} wide (one column) there are no pins and no thread, focused or not`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await ready(page);
+		const none = (t: Thread) =>
+			[...t.pins.filter((p) => p.display !== 'none'), ...t.links.filter((l) => l.drawn > 0)].length;
+		expect(none(await threadOf(page))).toBe(0);
+		const { slot } = await aSetCard(page);
+		await slot.locator('.turn').focus();
+		expect(none(await threadOf(page))).toBe(0);
+	});
+}

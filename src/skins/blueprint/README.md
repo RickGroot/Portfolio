@@ -22,6 +22,38 @@ one line high; the rows that do not fit fall into zero-high tracks and are clipp
 never cut through its glyphs. How many show depends on the width: 9 at 320, 11 at 390, 13 at 820,
 10 from 1366 to 1920.
 
+## The thread through a set
+
+The sheets of a family are one set (A1 continues on A2, A2 on A3). Hover a sheet, or put keyboard
+focus on it, and a brass drafting pin comes up at the top of each sheet in its set, with a red thread
+(`focus`) running straight from pin to pin over the sheets, with a soft shadow. At rest there is
+nothing. Other sets stay hidden. It fades in over 180ms, or at once under reduced motion or a paused
+table. It is decoration: clicks go through to the sheet under it, and it is hidden from assistive
+tech.
+
+- **Markup (shared).** `index.astro` puts one empty `i.sk.sk-link` per step in a set (`--from`,
+  `--to`: the two cards' anchor names, `data-fam`) and one empty `i.sk.sk-pin` per card in a set
+  (`--at`, `data-pin`, `data-fam`). `Card.astro` names each slot `--anchor: --card-<code>`. Every
+  other skin leaves them hidden.
+- **Drawing.** Pure CSS anchor positioning, no script. Each link has four pseudo-element boxes, one
+  per direction; the three that point the wrong way come out with no size, and the one left draws a
+  corner-to-corner gradient. The selectors name the four families (`data-fam` 0 to 3).
+- **Where.** Only on the wide table (821px and up, where cards can be dragged). On a narrow one the
+  cards lie in one column, a set's sheets are screens apart, and the only trigger would be the focus a
+  tap leaves behind, so a phone gets no pins and no thread. None under forced colours, and none in a
+  browser without anchor positioning.
+- **Exception to radius 0.** The pin head is round (`border-radius: 50%`). It is the only round
+  thing in the skin; the cards keep radius 0. No test or lint checks radius.
+
+Limits:
+
+- **Chromium** follows a dragged card: the pins and the thread move with it.
+- **Safari (WebKit)** places an anchor at the slot's box without its `translate`. Each card's resting
+  wobble (`--ox`, `--oy`, up to about 12px) is a `translate`, so before any drag every pin sits off its
+  sheet by exactly that much. A drag (`--dx`, `--dy`) is a `translate` too, so the pin and the thread
+  stay where the card was. Checked in headless WebKit only, not in Safari itself.
+- **Firefox** is not checked.
+
 ## Palette
 
 The palette is inverted: `card` is the blue sheet and `ink` is the white line, so the base cascade

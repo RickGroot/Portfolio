@@ -57,7 +57,9 @@ const at = (a: number[]): number => a[index % a.length] ?? 0;
 // letter itself: with families A, C, M and W, "M3" is --fam:2 --pos:2.
 const fam = card.family.index;
 const pos = Number(card.family.code.slice(1)) - 1;
-const lean = `--rot:${at(ROT)}deg;--ox:${at(OX)}px;--oy:${at(OY)}px;--fam:${fam};--pos:${pos}`;
+// --anchor names the card for a skin that draws between cards with CSS anchor
+// positioning (`anchor-name: var(--anchor)`); the .sk-link elements in index.astro use it.
+const lean = `--rot:${at(ROT)}deg;--ox:${at(OX)}px;--oy:${at(OY)}px;--fam:${fam};--pos:${pos};--anchor:--card-${card.family.code}`;
 
 // Type is sized in the card's own unit (cqw) from the length of the title, so
 // a long name shrinks to fit rather than wrapping out of its card.
@@ -106,6 +108,7 @@ const mailto = (href: string): string => href.replace(/^mailto:/, '');
 	data-kind={kindOf(card)}
 	data-pigment={card.pigment}
 	data-family={card.family.code}
+	data-fam={card.family.index}
 	data-no={deckNo(index)}
 	data-total={total ? String(total).padStart(2, '0') : undefined}
 	style={lean}
