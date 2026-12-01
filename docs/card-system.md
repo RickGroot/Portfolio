@@ -301,6 +301,14 @@ in it; the family number is its rank by letter, so with families A, C, M and W, 
 `.sk-family-code`, `.sk-family`, `ol.sk-siblings li` (the other three titles, each with `data-code`, e.g. `A1`), and `ol.sk-index li`
 (the deck index, on the player card; each `li` has `data-no`, and `data-current` on the card's own). Do not put anything a reader needs in them.
 
+**Between cards.** Each slot carries `--anchor: --card-<code>` (e.g. `--card-A2`), for a skin that sets
+`anchor-name: var(--anchor)` and draws across cards with CSS anchor positioning. In `.table`, after
+the cards, `index.astro` puts one empty `i.sk.sk-link` per step in a family (`--from`, `--to`: the two
+cards' anchor names; `data-from`, `data-to`, `data-fam`), with an empty `b` inside for two more
+pseudo-elements, and one empty `i.sk.sk-pin` per card in a family of two or more (`--at`, `data-pin`,
+`data-fam`). Blueprint's thread uses them (its README). Chromium moves an anchor with the slot's
+`translate` (the wobble and a drag); WebKit does not.
+
 **Pointer hook.** With `pointer: true`, the hovered card (and only it) gets `--px` and `--py`
 (0 to 100, percent of the card), set on pointer move and removed on leave. A card a finger rests on
 gets them too, for as long as it is `.is-pressed`. Never under reduced motion, and no rAF. Use it for
