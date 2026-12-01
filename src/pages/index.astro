@@ -22,6 +22,10 @@ const links = deck.flatMap((c) => {
 	if (!codes.has(next)) return [];
 	return [{ from: c.family.code, to: next, fam: c.family.index }];
 });
+// One per card in a set, for a skin that pins the cards the links join; --at
+// is the card's --anchor name.
+const linked = new Set(links.flatMap((l) => [l.from, l.to]));
+const pins = deck.filter((c) => linked.has(c.family.code)).map((c) => c.family);
 // The player card carries the deck's index, for a skin that prints it.
 const deckIndex = deck.map((c, i) => ({ no: deckNo(i), title: 'title' in c ? c.title : c.name }));
 
@@ -112,6 +116,15 @@ const person = {
 			>
 				<b />
 			</i>
+		))}
+		{pins.map((f) => (
+			<i
+				class="sk sk-pin"
+				aria-hidden="true"
+				data-pin={f.code}
+				data-fam={f.index}
+				style={`--at:--card-${f.code}`}
+			/>
 		))}
 	</div>
 </BaseLayout>
