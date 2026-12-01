@@ -94,7 +94,10 @@ chips are blue with white text and the chosen one yellow with black.
   three mosaic blocks at the foot of its last line; a cover that follows the last word hides the
   mark when the text ends in the box. Under forced colours the mark and its cover are drawn in the
   system's text and background colours, so the mark stays. A browser without `round()` keeps the
-  summary to three lines instead. How I work
+  summary to two lines instead: three fit only where glyphs keep their fractional width, and a
+  platform that rounds each one to a whole pixel (Linux at 1x) wraps the keys to another row.
+  On the narrowest cards the cover back gives up its gaps for the same reason, since vamp's
+  highlights take two lines each there. How I work
   prints its three lines in double height, like a title, spread evenly down the page and balanced
   so no word sits alone; the shared ruled lines and fixed row height are off, since they would cut
   the double-height descenders.

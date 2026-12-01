@@ -409,10 +409,11 @@ html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
 }
 
 /* Without round() a percentage cap does not hold the box out of the keys, so the summary keeps to
-   three lines, which fit the text pages at the widths the tests use. */
+   two lines. Three fit only where glyphs keep their fractional width: where a platform rounds each
+   one to a whole pixel (Linux at 1x), the keys wrap to another row and three lines run into them. */
 @supports not (max-height: round(down, 1px, 1px)) {
 	html[data-skin='teletekst'] .slot[data-format='article'] .sk-summary {
-		-webkit-line-clamp: 3;
+		-webkit-line-clamp: 2;
 	}
 }
 
@@ -982,6 +983,16 @@ html[data-skin='teletekst'] .slot .back .bb .principles h3 {
 	}
 
 	html[data-skin='teletekst'] .back .entry .eps {
+		gap: 0;
+	}
+
+	/* Vamp is the fullest back. Where glyphs are rounded to whole pixels (Linux at 1x) each of its
+	   highlights takes two lines here, so its gaps give that room up. */
+	html[data-skin='teletekst'] .back .bb.cover {
+		gap: 1cqw;
+	}
+
+	html[data-skin='teletekst'] .back .cover .feats {
 		gap: 0;
 	}
 }
