@@ -13,6 +13,15 @@ import { loadSkins } from '../../scripts/skins.mjs';
 // Not rendered when the default is the only skin.
 const skins = loadSkins();
 const deck = await getDeck();
+// Each card to the next of its family (A1 to A2, A2 to A3...), for a skin that
+// draws the link between them. Empty, aria-hidden, and hidden (.sk) until a skin
+// shows them; --from and --to are the two cards' --anchor names (Card.astro).
+const codes = new Set(deck.map((c) => c.family.code));
+const links = deck.flatMap((c) => {
+	const next = `${c.family.code[0]}${Number(c.family.code.slice(1)) + 1}`;
+	if (!codes.has(next)) return [];
+	return [{ from: c.family.code, to: next, fam: c.family.index }];
+});
 // The player card carries the deck's index, for a skin that prints it.
 const deckIndex = deck.map((c, i) => ({ no: deckNo(i), title: 'title' in c ? c.title : c.name }));
 
@@ -91,6 +100,18 @@ const person = {
 				flippable={card.kind !== 'ticket'}
 				tearable={card.kind === 'ticket'}
 			/>
+		))}
+		{links.map((l) => (
+			<i
+				class="sk sk-link"
+				aria-hidden="true"
+				data-from={l.from}
+				data-to={l.to}
+				data-fam={l.fam}
+				style={`--from:--card-${l.from};--to:--card-${l.to}`}
+			>
+				<b />
+			</i>
 		))}
 	</div>
 </BaseLayout>
