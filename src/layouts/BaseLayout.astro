@@ -2,6 +2,7 @@
 import BaseHead from '@components/BaseHead.astro';
 import { site, type ShareImage } from '@lib/site';
 import { PALETTE } from '@lib/palette';
+import { NEW_TAB } from '@lib/links';
 import { baseCss, loadSkins, nonDefault, skinEntry } from '../../scripts/skins.mjs';
 
 // The ONE place global.css is imported. See CLAUDE.md.
@@ -121,6 +122,10 @@ const others = nonDefault(skins).map(skinEntry);
 		<main id="main" tabindex="-1">
 			<slot />
 		</main>
+		{/* Read after the name of every link that opens a new tab (src/lib/links.ts). */}
+		<span id={NEW_TAB} hidden>
+			Opens in a new tab
+		</span>
 
 		<script>
 			import '../scripts/table';
